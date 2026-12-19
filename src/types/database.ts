@@ -2675,6 +2675,68 @@ export type Database = {
           },
         ]
       }
+      firm_terms: {
+        Row: {
+          created_at: string
+          is_current: boolean
+          text_en: string
+          text_hi: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          is_current?: boolean
+          text_en: string
+          text_hi: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          is_current?: boolean
+          text_en?: string
+          text_hi?: string
+          version?: string
+        }
+        Relationships: []
+      }
+      firm_terms_accepted: {
+        Row: {
+          at: string
+          by_email: string
+          by_name: string
+          firm_id: string
+          firm_name: string
+          id: number
+          text_en: string
+          text_hi: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          by_email: string
+          by_name: string
+          firm_id: string
+          firm_name: string
+          id?: never
+          text_en: string
+          text_hi: string
+          version: string
+        }
+        Update: {
+          at?: string
+          by_email?: string
+          by_name?: string
+          firm_id?: string
+          firm_name?: string
+          id?: never
+          text_en?: string
+          text_hi?: string
+          version?: string
+        }
+        Relationships: []
+      }
       firm_users: {
         Row: {
           created_at: string
@@ -9211,6 +9273,26 @@ export type Database = {
           society_id: string
         }[]
       }
+      _firm_signed_in: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          firm_id: string
+          id: string
+          is_active: boolean
+          mfa_enabled: boolean
+          mfa_reset_at: string | null
+          name: string
+          role: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "firm_users"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _firm_society_admin: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9265,6 +9347,7 @@ export type Database = {
         }
       }
       _firm_staff_used: { Args: { p_firm_id: string }; Returns: number }
+      _firm_terms_ok: { Args: { p_firm_id: string }; Returns: boolean }
       _firm_user: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10175,6 +10258,8 @@ export type Database = {
         Args: { p_on: boolean; p_user_id: string }
         Returns: Json
       }
+      firm_terms_accept: { Args: { p_version: string }; Returns: Json }
+      firm_terms_read: { Args: Record<PropertyKey, never>; Returns: Json }
       get_all_societies: {
         Args: Record<PropertyKey, never>
         Returns: {
