@@ -1,12 +1,13 @@
 /**
- * One line at the top of the app when the linked firm is waiting for something (migration 217). Asked once per page load,
- * and again after an answer. Shows nothing for a society without open questions, and nothing to a firm login.
+ * One line at the top of the app when the linked firm is waiting for something (migration 217). Asked on page load, after an
+ * answer, on coming back to the tab, and every five minutes. Shows nothing for a society without open questions, and nothing to a firm login.
  */
 import React, { useEffect, useState } from 'react';
 import { MessageCircleQuestion } from 'lucide-react';
 import { Link } from '@/components/LocalLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useStayFresh } from '@/hooks/useStayFresh';
 import { listSocietyRequests, type FirmRequest } from '@/lib/firm/links';
 import { FIRM_REQUESTS_CHANGED } from '@/lib/firm/requestFiles';
 
@@ -25,6 +26,7 @@ export const FirmRequestBanner: React.FC = () => {
     window.addEventListener(FIRM_REQUESTS_CHANGED, load);
     return () => { live = false; window.removeEventListener(FIRM_REQUESTS_CHANGED, load); };
   }, [ask, societyId]);
+  useStayFresh(() => window.dispatchEvent(new Event(FIRM_REQUESTS_CHANGED)), 300_000, ask);
   if (open.length === 0) return null;
   const firms = [...new Set(open.map((x) => x.firm))].join(', ');
   return (
