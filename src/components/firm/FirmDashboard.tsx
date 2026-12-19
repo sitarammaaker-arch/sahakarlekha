@@ -2,16 +2,17 @@
  * /firm after 2FA: the day's work of the whole firm (migration 216). What is late comes first, then the dates of every
  * society on one board, the societies themselves and, for the owner, who holds how much. Counts and dates only.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link } from '@/components/LocalLink';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useStayFresh } from '@/hooks/useStayFresh';
 import { fmtDateLong, todayStr } from '@/lib/dateUtils';
 import { firmDues, isIdle, shortDay, type Due } from '@/lib/firm/dues';
-import { linkErrorText, listStaff, markFiled, type StaffUser } from '@/lib/firm/links';
+import { linkErrorText, listStaff, markFiled, readOverview, type StaffUser } from '@/lib/firm/links';
 import type { SocietySummary } from '@/lib/firm/overview';
 import type { FirmStatus } from '@/lib/firm/api';
 import { FirmBoard } from './FirmBoard';
@@ -48,6 +49,18 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
   const [saving, setSaving] = useState<string | null>(null);
   const [said, setSaid] = useState<{ text: string; bad?: boolean; undo?: Due } | null>(null);
   useEffect(() => { setList(societies); }, [societies]);
+  // Work done by others (an answer, an entry, a mark) appears without a reload. An answer to a question asked before our own
+  // last change would undo it on screen, so it is dropped; the next one brings both.
+  const changes = useRef(0);
+  useStayFresh(() => {
+    const before = changes.current;
+    void readOverview().then((o) => {
+      if (o.ok === false || changes.current !== before) return;
+      const came = o.societies.filter((s) => (s.answered ?? 0) > (list.find((x) => x.societyId === s.societyId)?.answered ?? 0));
+      setList(o.societies);
+      if (came.length > 0) setSaid({ text: L(`${came.map((s) => s.name).join(', ')}: जवाब आया`, `${came.map((s) => s.name).join(', ')}: an answer came`) });
+    });
+  }, 60_000, status.accessOn && !listError);
 
   // Staff and their societies change on the Staff tab, so they are read again on coming back.
   useEffect(() => {
@@ -81,9 +94,9 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
   const shownDues = dues.filter((d) => shown.some((s) => s.societyId === d.societyId));
 
   const mark = useCallback(async (d: Due, on: boolean) => {
-    setSaving(d.key); setSaid(null);
+    setSaving(d.key); setSaid(null); changes.current++;
     const r = await markFiled(d.societyId, d.itemId, on);
-    setSaving(null);
+    setSaving(null); changes.current++;
     if (r.ok === false) { setSaid({ text: `${d.title}, ${d.period}: ${linkErrorText(r.error)}`, bad: true }); return; }
     if (r.already) { setSaid({ text: L('यह निशान पहले से लगा था।', 'This was already marked.') }); onReload(); return; }
     setList((p) => p.map((s) => (s.societyId !== d.societyId ? s : {
@@ -101,7 +114,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
   const sub = !ready ? '' : list.length === 0
     ? (owner ? L('समिति पहले से सहकार लेखा पर हो तो अपना code उसके Admin को दें, या नई समिति बनाएँ।', 'Give your code to the Admin of a society already here, or set up a new one.')
       : L('अभी आपको कोई समिति नहीं दी गई है। अपनी firm के मालिक से कहें।', 'You have not been given a society yet. Please ask your firm owner.'))
-    : soon.length > 0 ? L(`अगले 7 दिन में ${soon.length} काम हैं। सबसे पास: ${soon[0].title}, ${shortDay(soon[0].dueDate)} तक।`, `${soon.length} due in the next 7 days. Nearest: ${soon[0].title}, by ${shortDay(soon[0].dueDate)}.`)
+    : soon.length > 0 ? L(`अगले 7 दिन में ${soon.length} काम ${soon.length === 1 ? 'है' : 'हैं'}। सबसे पास: ${soon[0].title}, ${shortDay(soon[0].dueDate)} तक।`, `${soon.length} due in the next 7 days. Nearest: ${soon[0].title}, by ${shortDay(soon[0].dueDate)}.`)
       : L('अगले 7 दिन में कोई काम बाकी नहीं।', 'Nothing is due in the next 7 days.');
   const keys: [Key, number, string][] = [
     ['late', late.length, L('निकल चुकी तारीखें', 'dates over')], ['soon', soon.length, L('7 दिन में आने वाली', 'due in 7 days')],
@@ -210,7 +223,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
         )}
       </main>
 
-      <FirmSocietyPanel society={byId(openId)} dues={all} today={today} onChanged={onReload} isOpenNow={status.open?.societyId === openId} busy={busy} saving={saving !== null} onClose={() => setOpenId(null)} onOpen={onOpen} onMark={(d) => void mark(d, d.state !== 'done')} />
+      <FirmSocietyPanel society={byId(openId)} dues={all} today={today} onChanged={() => { changes.current++; onReload(); }} isOpenNow={status.open?.societyId === openId} busy={busy} saving={saving !== null} onClose={() => setOpenId(null)} onOpen={onOpen} onMark={(d) => void mark(d, d.state !== 'done')} />
 
       {said && (
         <div role={said.bad ? 'alert' : 'status'} className={`pointer-events-auto fixed bottom-5 left-1/2 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg py-2 pl-4 pr-2 shadow-xl ${said.bad ? 'bg-destructive text-destructive-foreground' : 'bg-slate-900 text-white'}`}>

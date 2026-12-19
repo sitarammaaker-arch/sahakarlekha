@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
+import { useStayFresh } from '@/hooks/useStayFresh';
 import { fmtDateTime } from '@/lib/dateUtils';
 import { answerRequest, closeRequest, linkErrorText, listSocietyRequests, requestFilesKey, type FirmRequest } from '@/lib/firm/links';
 import { FIRM_REQUESTS_CHANGED, listRequestFiles } from '@/lib/firm/requestFiles';
@@ -34,6 +35,14 @@ const FirmRequests: React.FC = () => {
     setError(''); setItems(r.requests); setCanAnswer(r.canAnswer); setFiles(f ?? []); setFilesFailed(f === null);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // Quiet: a failed call leaves the page as it is. What is being typed lives in the card and stays.
+  useStayFresh(() => {
+    void listSocietyRequests().then(async (r) => {
+      if (r.ok === false) return;
+      const f = await listRequestFiles(r.requests.map((x) => x.id));
+      if (f) { setItems(r.requests); setCanAnswer(r.canAnswer); setFiles(f); setFilesFailed(false); }
+    });
+  }, 30_000);
   const changed = async () => { await load(); window.dispatchEvent(new Event(FIRM_REQUESTS_CHANGED)); };
 
   const live = (items ?? []).filter((x) => x.status !== 'closed'), old = (items ?? []).filter((x) => x.status === 'closed');

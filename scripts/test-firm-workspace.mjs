@@ -163,6 +163,12 @@ ok('six months back still has its dates', D.monthDues(soc(), '2026-07', day).len
 ok('the line at the top is for people of the society who can answer, not for a firm', /!!user && !user\.firm && can\('update'\)/.test(read('src/components/firm/FirmRequestBanner.tsx')) && /<FirmRequestBanner \/>/.test(read('src/components/layout/MainLayout.tsx')));
 ok('the headline does not claim what the page cannot know', /आपके जुड़ने के बाद कोई तारीख नहीं छूटी/.test(dash));
 
+// ── what others did appears without a reload (founder 2026-12-19) ──
+const fresh = read('src/hooks/useStayFresh.ts');
+ok('a hidden tab asks nothing; coming back asks at once', /if \(document\.visibilityState !== 'visible'\) return;/.test(fresh) && /addEventListener\('visibilitychange', back\)/.test(fresh) && /clearInterval/.test(fresh));
+for (const f of ['components/firm/FirmDashboard.tsx', 'components/firm/FirmAsk.tsx', 'components/firm/FirmRequestBanner.tsx', 'pages/FirmRequests.tsx']) ok(`${f} stays fresh`, /useStayFresh\(/.test(read('src/' + f)));
+ok('a late answer never undoes our own change on the dashboard', /if \(o\.ok === false \|\| changes\.current !== before\) return;/.test(dash) && (dash.match(/changes\.current\+\+/g) ?? []).length === 3);
+
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');
 ok('trash buttons are hidden from a firm, unsaved form lines are not', /\[data-firm\] button:has\(\.lucide-trash2[^{]*:not\(\[data-unsaved-row\]\)/.test(css) && /\[data-firm\] button\[data-delete\]/.test(css) && /toggleAttribute\('data-firm', isFirm\)/.test(read('src/components/firm/FirmGuard.tsx')));

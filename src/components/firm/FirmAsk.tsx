@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useStayFresh } from '@/hooks/useStayFresh';
 import { fmtDateTime } from '@/lib/dateUtils';
 import { addRequest, closeRequest, linkErrorText, listRequests, type FirmRequest } from '@/lib/firm/links';
 import type { SocietySummary } from '@/lib/firm/overview';
@@ -22,6 +23,8 @@ export const FirmAsk: React.FC<{ society: SocietySummary; onChanged: () => void;
     setError(''); setItems(r.requests);
   }, [s.societyId]);
   useEffect(() => { void load(); }, [load]);
+  // quiet: a failed call leaves the list as it is
+  useStayFresh(() => { if (!busy) void listRequests(s.societyId).then((r) => { if (r.ok) setItems(r.requests); }); }, 30_000);
 
   const run = async (work: Promise<{ ok: true } | { ok: false; error: string }>): Promise<boolean> => {
     setBusy(true);
