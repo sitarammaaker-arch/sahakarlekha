@@ -149,6 +149,16 @@ export const TEMPLATES = {
     const token = String(p.token ?? '');
     if (!/^[0-9a-f]{48}$/.test(token)) throw new Error('firm_staff_invite: payload has no token');
     const firm = String(p.firm_name ?? ''), by = String(p.by ?? '');
+    if (p.owner === true) return notice(row, {   // 219: the application was approved
+      subjectHi: `${firm}: आपका खाता मंज़ूर हो गया`,
+      subjectEn: 'Your firm account is approved',
+      lines: [
+        [`सहकार लेखा (accounting software) पर "${firm}" का खाता मंज़ूर हो गया है। आप इसके मालिक हैं।`, `The account of "${firm}" on SahakarLekha (accounting software) is approved. You are its owner.`],
+        ['नीचे के बटन से अपना password बनाएँ, फिर फ़ोन की authenticator app से 2FA लगाएँ और शर्तें मंज़ूर करें।', 'Use the button below to set your password, then set up 2FA with an authenticator app on your phone and accept the terms.'],
+      ],
+      button: { href: `${base(appUrl)}/firm-invite?token=${token}`, hi: 'Login बनाएँ', en: 'Create login' },
+      foot: ['यह link 7 दिन चलेगा। इसे किसी को न भेजें। अगर आपने आवेदन नहीं किया था, तो इस ईमेल को छोड़ दें।', 'The link works for 7 days. Do not forward it to anyone. If you did not apply, ignore this email.'],
+    });
     return notice(row, {
       subjectHi: `${firm}: staff login का न्योता`,
       subjectEn: 'Invitation to a staff login',

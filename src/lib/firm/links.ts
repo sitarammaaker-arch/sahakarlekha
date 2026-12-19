@@ -22,7 +22,7 @@ export interface SocietyInvite { societyName: string; registrationNo: string; fi
 export interface StaffUser { id: string; name: string; email: string; active: boolean; mfa: boolean; societies: string[] }
 export interface StaffInvite { id: string; name: string; email: string; expiresAt: string }
 export interface StaffData { limit: number; used: number; staff: StaffUser[]; invites: StaffInvite[] }
-export interface StaffInvitation { firmName: string; firmKind: string; name: string; email: string }
+export interface StaffInvitation { firmName: string; firmKind: string; name: string; email: string; owner?: boolean }
 
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -52,6 +52,21 @@ export const acceptInvite = (token: string, name: string, password: string, keep
 export const readOverview = () => ask<{ societies: SocietySummary[] }>('firm_society_overview');
 /** 216: the society's own "filed" mark, set without opening the society. */
 export const markFiled = (societyId: string, itemId: string, on: boolean) => ask<{ already?: boolean }>('firm_mark_filed', { p_society_id: societyId, p_item_id: itemId, p_on: on });
+// 219: a firm applies, the platform admin decides
+export interface FirmApplication { id: string; at: string; firmName: string; kind: string; ownerName: string; email: string; phone: string; place: string; societies: number; status: 'new' | 'declined'; emailFree: boolean }
+export interface FirmRow {
+  id: string; name: string; kind: string; code: string; active: boolean; at: string; termsAt: string | null; staff: number; societies: number;
+  owner: { name: string; email: string } | null; invited: { name: string; email: string; expiresAt: string } | null;
+}
+export interface FirmBoardData { switchOn: boolean; switchNote: string | null; applications: FirmApplication[]; firms: FirmRow[] }
+export const applyForFirm = (f: { firm: string; kind: string; owner: string; email: string; phone: string; place: string; societies: number }) =>
+  ask<object>('firm_apply', { p_firm_name: f.firm, p_kind: f.kind, p_owner_name: f.owner, p_email: f.email, p_phone: f.phone, p_place: f.place, p_societies: f.societies });
+export const readFirmBoard = () => ask<FirmBoardData>('admin_firm_board');
+export const decideFirm = (id: string, approve: boolean) => ask<object>('admin_firm_decide', { p_id: id, p_approve: approve });
+export const resendFirmOwner = (firmId: string) => ask<object>('admin_firm_resend', { p_firm_id: firmId });
+export const setFirmActive = (firmId: string, on: boolean) => ask<object>('admin_firm_set_active', { p_firm_id: firmId, p_on: on });
+export const setFirmSwitch = (on: boolean, note: string) => ask<object>('admin_firm_switch', { p_on: on, p_note: note });
+
 // 218: the terms a firm accepts at its first login
 export interface FirmTermsData { accepted: boolean; version?: string; hi?: string; en?: string; by?: string | null; at?: string | null }
 export const readTerms = () => ask<FirmTermsData>('firm_terms_read');
@@ -93,7 +108,7 @@ export const linkKindLabel = (k: LinkKind): string =>
 export const mailSoonText = (): string =>
   tr('ईमेल आम तौर पर एक-दो मिनट में पहुँचता है। 10 मिनट में न मिले तो Spam भी देखें।', 'The mail usually arrives in a minute or two. If it is not there in 10 minutes, check Spam too.');
 
-/** Every error word of migrations 212 to 218, in the reader's language. */
+/** Every error word of migrations 212 to 219, in the reader's language. */
 export function linkErrorText(error: string): string {
   switch (error) {
     case 'code_not_found': return tr('इस code की कोई firm नहीं मिली। Firm से code दोबारा पूछें।', 'No firm has this code. Please check it with the firm.');
@@ -120,6 +135,12 @@ export function linkErrorText(error: string): string {
     case 'mark_not_writer': return tr('निशान वही firm लगा सकती है जो इस समिति के खाते लिखती है।', 'Only a firm that writes this society\'s books can mark a date.');
     case 'mark_not_yours': return tr('आप सिर्फ़ अपना, आज लगाया निशान हटा सकते हैं। बाकी समिति का Admin अनुपालन कैलेंडर से हटा सकता है।', 'You can take back only a mark you made today. The society Admin can remove others in the compliance calendar.');
     case 'fy_locked': return tr('इस समिति का वित्तीय वर्ष audit के लिए बंद है, इसलिए निशान नहीं बदला जा सकता।', 'This society\'s financial year is locked for audit, so the mark cannot be changed.');
+    case 'apply_names': return tr('नाम और शहर ठीक से भरें। Link या < > न लिखें।', 'Please fill the names and the city properly, without links or < >.');
+    case 'apply_email': return tr('ईमेल ठीक से भरें।', 'Please enter a valid email.');
+    case 'apply_phone': return tr('10 अंकों का मोबाइल नंबर भरें।', 'Please enter a 10-digit mobile number.');
+    case 'apply_busy': return tr('अभी बहुत आवेदन आ रहे हैं। एक घंटे बाद कोशिश करें।', 'Too many applications right now. Please try again in an hour.');
+    case 'apply_gone': return tr('यह काम पहले हो चुका है। सूची दोबारा देखें।', 'This has already been done. Please check the list again.');
+    case 'switch_note': return tr('कारण लिखें, कम से कम 3 अक्षर।', 'Write a reason, at least 3 letters.');
     case 'terms_changed': return tr('शर्तें बदल गई हैं। पेज दोबारा खोलकर नई शर्तें पढ़ें।', 'The terms have changed. Open the page again and read the new ones.');
     case 'firm_terms': return tr('पहले firm का मालिक शर्तें मंज़ूर करे। पेज दोबारा खोलें।', 'The firm owner must accept the terms first. Open the page again.');
     case 'month_not_ready': return tr('पहले ऊपर के तीनों काम पर निशान लगाएँ।', 'Tick the three points above first.');

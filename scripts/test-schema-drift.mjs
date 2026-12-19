@@ -62,6 +62,7 @@ const KNOWN_EXCLUSIONS = Object.freeze({
   firm_requests: 'questions of a linked firm and their answers (217): they hang on the live link, which a restore must not bring back; photos are in voucher_attachments',
   firm_terms: 'the wording of the terms (218), the same for every firm; not a society\'s records',
   firm_terms_accepted: 'who accepted the terms for a firm, when and in which words (218): evidence. A restore must not be able to rewrite it',
+  firm_applications: 'firms asking for an account (219): contact details of firms, kept by the platform; not a society\'s records',
   firm_code_tries: 'wrong firm codes typed in the last day (212); a counter, not records',
 });
 

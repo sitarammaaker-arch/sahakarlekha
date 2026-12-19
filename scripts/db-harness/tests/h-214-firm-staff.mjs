@@ -153,7 +153,7 @@ await inRollback(async (tx) => {
   ok('the mail worker sends it although the address is not proved', (await asOwner(`select recipient from public.claim_outbox(50, 100000)`)).some((m) => m.recipient === NEW));
   await be(fo, null); r = await call('public.firm_staff_invite($1, $2)', ['Asha Devi', NEW]); const tok2 = (await box(NEW)).at(-1).payload.token === tok1 ? (await box(NEW))[0].payload.token : (await box(NEW)).at(-1).payload.token;
   await tx.asAnon(); ok('sent again: the first link is dead', (await call('public.firm_staff_invite_read($1)', [tok1])) === null && tok1 !== tok2);
-  r = await call('public.firm_staff_invite_read($1)', [tok2]); ok('the new one shows the firm and the name', r?.firmName === 'CA Firm' && r.name === 'Asha Devi' && r.email === NEW && Object.keys(r).length === 4, J(r));
+  r = await call('public.firm_staff_invite_read($1)', [tok2]); ok('the new one shows the firm and the name', r?.firmName === 'CA Firm' && r.name === 'Asha Devi' && r.email === NEW && Object.keys(r).filter((k) => k !== 'owner' /* 219 */).length === 4, J(r));
   await be(fo2, null); const inv = (await asOwner(`select id from public.firm_staff_invites where email = $1`, [NEW]))[0].id; await be(fo2, null);
   r = await call('public.firm_staff_invite_cancel($1)', [inv]); ok('another firm cannot withdraw it', r.error === 'staff_gone', J(r));
   await tx.asAnon();

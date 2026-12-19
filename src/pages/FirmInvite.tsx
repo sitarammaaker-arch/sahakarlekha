@@ -1,5 +1,5 @@
 /**
- * /firm-invite?token=… — the link mailed to a new staff user of a firm (migration 214). They set a password and go to /firm,
+ * /firm-invite?token=… — the link mailed to a new staff user of a firm (migration 214), or to its owner (219). They set a password and go to /firm,
  * where 2FA comes first. The token is the only key; it is not stored in the browser, and the server decides everything.
  */
 import React, { useEffect, useState } from 'react';
@@ -73,7 +73,7 @@ const FirmInvite: React.FC = () => {
             <div>
               <p className="text-lg font-semibold">{invite.firmName}</p>
               <p className="text-sm text-muted-foreground">{firmKindLabel(invite.firmKind)}</p>
-              <p className="mt-2 text-sm">{L('इस firm ने आपको अपने staff में जोड़ा है। Password बनाने के बाद फ़ोन की authenticator app से 2FA लगाना होगा। किस समिति में काम करना है, यह firm का मालिक तय करेगा।', 'This firm has added you to its staff. After setting a password you must set up 2FA with an authenticator app on your phone. The firm owner decides which societies you work in.')}</p>
+              <p className="mt-2 text-sm">{invite.owner ? L('आपका आवेदन मंज़ूर हो गया है। आप इस firm के मालिक के रूप में जुड़ेंगे। Password बनाने के बाद फ़ोन की authenticator app से 2FA लगाएँ और शर्तें मंज़ूर करें।', 'Your application is approved. You join as the owner of this firm. After setting a password, set up 2FA with an authenticator app on your phone and accept the terms.') : L('इस firm ने आपको अपने staff में जोड़ा है। Password बनाने के बाद फ़ोन की authenticator app से 2FA लगाना होगा। किस समिति में काम करना है, यह firm का मालिक तय करेगा।', 'This firm has added you to its staff. After setting a password you must set up 2FA with an authenticator app on your phone. The firm owner decides which societies you work in.')}</p>
             </div>
             <div className="space-y-1">
               <Label htmlFor="fi-name">{L('आपका नाम', 'Your name')}</Label>

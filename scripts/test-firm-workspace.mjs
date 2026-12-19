@@ -177,6 +177,17 @@ ok('only the owner accepts, and the words are kept', /u\.role <> 'owner'/.test(f
 ok('its refusals have their sentences', ['terms_changed', 'firm_terms'].every((w) => LINKS.includes(`case '${w}'`)) && /access_off\|terms\)/.test(LINKS));
 ok('the page asks for the terms before it reads any society', (() => { const h = read('src/pages/FirmHome.tsx'); return h.indexOf('await readTerms()') > 0 && h.indexOf('await readTerms()') < h.indexOf('await readOverview()'); })());
 
+// ── migration 219: a firm applies, the platform admin approves ──
+const up9 = read('supabase/migrations/219_firm_applications.sql'), down9 = read('supabase/migrations/219_firm_applications_down.sql');
+const words9 = [...new Set([...sqlOnly(up9).matchAll(/'error', '(\w+)'/g)].map((m) => m[1]))].filter((w) => w !== 'bad_request');
+ok(`every refusal of 219 has its own sentence (${words9.length})`, words9.length >= 8 && words9.every((w) => LINKS.includes(`case '${w}'`)), words9.filter((w) => !LINKS.includes(`case '${w}'`)).join());
+const admin9 = [...up9.matchAll(/create or replace function public\.(admin_\w+)/g)].map((m) => m[1]);
+ok('every admin function asks is_platform_admin() first', admin9.length === 5 && admin9.every((f) => /^\s*(declare [^\n]*\n)?begin\n\s*if not public\.is_platform_admin\(\)/.test(fn(up9, f))));
+ok('the public form returns nothing about the email', !/auth\.users|_firm_bearer_email_ok|society_users/.test(fn(up9, 'firm_apply')));
+ok('219 down gives back 214', ['firm_staff_invite_read', 'firm_staff_invite_accept'].every((f) => fn(down9, f) === fn(up4, f)));
+ok('the trial rule leaves every other plan alone', /^\s*declare v_end timestamptz;\nbegin\n\s*if new\.plan is distinct from 'trial' then return new; end if;/.test(fn(up9, '_firm_pilot_trial')));
+ok('the 60 days are those of the terms', /interval '60 days'/.test(fn(up9, '_firm_pilot_end')) && /60 दिन/.test(up8));
+
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');
 ok('trash buttons are hidden from a firm, unsaved form lines are not', /\[data-firm\] button:has\(\.lucide-trash2[^{]*:not\(\[data-unsaved-row\]\)/.test(css) && /\[data-firm\] button\[data-delete\]/.test(css) && /toggleAttribute\('data-firm', isFirm\)/.test(read('src/components/firm/FirmGuard.tsx')));

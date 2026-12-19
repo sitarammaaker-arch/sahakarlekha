@@ -27,6 +27,7 @@ export const EXTRA_PRIVATE = [
   'verify-email',    // e-mail verification token flow (SEO P3, 2026-11-22)
   'society-invite',  // office-bearer's invitation token (migration 212)
   'firm-invite',     // a firm's new staff: invitation token (migration 214)
+  'firm-apply',      // a firm asks for an account (migration 219); kept out of search while the pilot runs
   'verify-backup',   // .slbak checker — a public utility, but no content worth a search result (SEO P3)
 ];
 
