@@ -3,7 +3,7 @@
  *
  * The dates come from the society's own calendar engine (buildComplianceCalendar, RULE 2), so the firm and the society
  * see the same ones. Two rules are the firm's own:
- *   • a date that fell before the society linked the firm is not the firm's work: shown only if marked filed;
+ *   • a date that fell before the society linked the firm, unmarked, is `before`: told apart, never counted as missed;
  *   • the board looks AHEAD days forward, no further.
  *
  * Where each date comes from. tds, 24q, audit: COMPLIANCE_SOURCES (complianceReminders.ts). Read 2026-12-19 for this page:
@@ -27,6 +27,8 @@ export type DueState = 'done' | 'late' | 'soon' | 'up';
 export interface Due {
   key: string; societyId: string; itemId: string; short: string; title: string; period: string;
   dueDate: string; daysLeft: number; state: DueState; by: string | null; undo: boolean;
+  /** fell due before the society linked the firm, and nobody marked it */
+  before: boolean;
 }
 export const AHEAD = 33;
 export const BACK = 14;
@@ -59,12 +61,11 @@ export function firmDues(societies: SocietySummary[], today: string): Due[] {
     const marks = new Map((s.filed ?? []).map((f) => [f.item, f]));
     for (const it of buildComplianceCalendar(today, { hasEmployees: s.employees, tan: s.tan, gstin: s.gstin }, { filedIds: [...marks.keys()], windowFwdDays: AHEAD })) {
       const mark = marks.get(it.id);
-      if (!mark && it.dueDate < s.linkedOn) continue;
       const [short, hi, en] = NAMES[it.id.split('-')[0]] ?? [it.category, it.title, it.title];
       out.push({
         key: `${s.societyId}:${it.id}`, societyId: s.societyId, itemId: it.id, short, title: tr(hi, en), period: periodOf(it.id, it.period),
         dueDate: it.dueDate, daysLeft: it.daysLeft, state: mark ? 'done' : it.daysLeft < 0 ? 'late' : it.daysLeft <= 7 ? 'soon' : 'up',
-        by: mark?.by ?? null, undo: mark?.undo === true,
+        by: mark?.by ?? null, undo: mark?.undo === true, before: !mark && it.dueDate < s.linkedOn,
       });
     }
   }
@@ -91,6 +92,21 @@ export function byDay(dues: Due[]): { date: string; items: Due[]; state: DueStat
   for (const d of dues) days.set(d.dueDate, [...(days.get(d.dueDate) ?? []), d]);
   const worst: DueState[] = ['late', 'soon', 'up', 'done'];
   return [...days].map(([date, items]) => ({ date, items, state: worst.find((w) => items.some((i) => i.state === w)) ?? 'done' }));
+}
+
+// ── the month-closing checklist (migration 217) ──
+/** The last `n` months up to this one, newest first: '2026-12', '2026-11', … */
+export function recentMonths(today: string, n = 6): string[] {
+  const [y, m] = today.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => { const t = y * 12 + (m - 1) - i; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; });
+}
+export const monthName = (month: string): string => { const [y, m] = month.split('-').map(Number); return tr(`${HI[m - 1]} ${y}`, `${EN3[m - 1]} ${y}`); };
+
+/** The dates that belong to one month's work (its TDS, GST, PF, ESI), filed or not. They fall due in the month after. */
+export function monthDues(s: SocietySummary, month: string, today: string): { itemId: string; short: string; dueDate: string; filed: boolean }[] {
+  const filed = new Set((s.filed ?? []).map((f) => f.item));
+  return buildComplianceCalendar(today, { hasEmployees: s.employees, tan: s.tan, gstin: s.gstin }, { monthsBack: 14, windowBackDays: 450, windowFwdDays: 60 })
+    .filter((it) => it.id.endsWith(`-${month}`)).map((it) => ({ itemId: it.id, short: NAMES[it.id.split('-')[0]][0], dueDate: it.dueDate, filed: filed.has(it.id) }));
 }
 
 /** Days since anything was entered; null = never. */

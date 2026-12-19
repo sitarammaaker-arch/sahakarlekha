@@ -58,6 +58,8 @@ const KNOWN_EXCLUSIONS = Object.freeze({
   firm_society_invites: 'hashes of invitation links (212); an old copy must not make a used link work again',
   firm_staff_invites: 'hashes of invitation links (214); an old copy must not make a used link work again',
   firm_log: 'what a firm owner did with its staff (214): evidence about the firm, not a society\'s records',
+  firm_month_marks: 'the firm\'s own month-closing ticks (217): working notes about its work, not a society\'s records',
+  firm_requests: 'questions of a linked firm and their answers (217): they hang on the live link, which a restore must not bring back; photos are in voucher_attachments',
   firm_code_tries: 'wrong firm codes typed in the last day (212); a counter, not records',
 });
 

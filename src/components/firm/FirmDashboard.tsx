@@ -26,7 +26,7 @@ const NOBODY = 'nobody';
 
 interface Props {
   status: FirmStatus; societies: SocietySummary[]; listError: string; busy: boolean;
-  onOpen: (s: SocietySummary) => void; onReload: () => void; onSignOut: () => void;
+  onOpen: (s: SocietySummary, to?: string) => void; onReload: () => void; onSignOut: () => void;
   /** the recovery-code section, which FirmHome owns */
   safety: React.ReactNode; startOnSafety: boolean;
 }
@@ -64,7 +64,8 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
 
   // `language` is listed because the titles are built in the reader's language
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const dues = useMemo(() => firmDues(list, today), [list, today, language]);
+  const all = useMemo(() => firmDues(list, today), [list, today, language]);
+  const dues = useMemo(() => all.filter((d) => !d.before), [all]), earlier = all.length - dues.length;
   const late = dues.filter((d) => d.state === 'late');
   const soon = dues.filter((d) => d.state === 'soon').sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const byId = (id: string | null) => list.find((s) => s.societyId === id) ?? null;
@@ -96,7 +97,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
   const ready = status.accessOn && !listError;
   const head = !ready ? (status.accessOn ? L('समितियों की सूची नहीं मिली', 'The list of societies did not load') : L('पहुँच अभी रुकी है', 'Access is paused')) : late.length > 0
     ? L(`${late.length} ${late.length === 1 ? 'तारीख निकल चुकी है, पहले यह' : 'तारीखें निकल चुकी हैं, पहले ये'} निपटाएँ`, `${late.length} ${late.length === 1 ? 'date is' : 'dates are'} over. Start here`)
-    : list.length === 0 ? L('अभी कोई समिति नहीं है', 'No society yet') : L('कोई तारीख छूटी नहीं है', 'No date has been missed');
+    : list.length === 0 ? L('अभी कोई समिति नहीं है', 'No society yet') : L('आपके जुड़ने के बाद कोई तारीख नहीं छूटी', 'No date missed since your firm was linked');
   const sub = !ready ? '' : list.length === 0
     ? (owner ? L('समिति पहले से सहकार लेखा पर हो तो अपना code उसके Admin को दें, या नई समिति बनाएँ।', 'Give your code to the Admin of a society already here, or set up a new one.')
       : L('अभी आपको कोई समिति नहीं दी गई है। अपनी firm के मालिक से कहें।', 'You have not been given a society yet. Please ask your firm owner.'))
@@ -105,7 +106,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
   const keys: [Key, number, string][] = [
     ['late', late.length, L('निकल चुकी तारीखें', 'dates over')], ['soon', soon.length, L('7 दिन में आने वाली', 'due in 7 days')],
     ['pending', list.reduce((n, s) => n + s.pending, 0), L('मंज़ूरी के लिए रुके वाउचर', 'vouchers waiting for approval')],
-    ['idle', list.filter((s) => isIdle(s, today)).length, L('समितियों में 15 दिन से एंट्री नहीं', 'societies with no entry for 15 days')],
+    ['idle', list.filter((s) => isIdle(s, today)).length, L('समितियों में 15 दिन से एंट्री नहीं', `${list.filter((s) => isIdle(s, today)).length === 1 ? 'society' : 'societies'} with no entry for 15 days`)],
   ];
   const tabs: [Tab, string][] = [['work', L('आज का काम', 'Today')]];
   if (owner) tabs.push(['add', L('समिति जोड़ें', 'Add a society')], ['staff', 'Staff']);
@@ -135,7 +136,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
             <>
               <p className="mt-6 text-sm opacity-80">{fmtDateLong(today, language === 'hi' ? 'hi' : 'en')}</p>
               <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-[42px]">{head}</h1>
-              <p className="mt-2 max-w-[62ch] opacity-90">{sub}</p>
+              <p className="mt-2 max-w-[62ch] opacity-90">{sub}{ready && earlier > 0 && ` ${L(`Firm जुड़ने से पहले की ${earlier} तारीखों पर निशान नहीं है; समिति के नाम पर दबाकर देखें।`, `${earlier} earlier ${earlier === 1 ? 'date has' : 'dates have'} no mark; press a society to see ${earlier === 1 ? 'it' : 'them'}.`)}`}</p>
               {ready && list.length > 0 && (
                 <div className="mt-6 grid grid-cols-2 border-t border-white/25 sm:grid-cols-4">
                   {keys.map(([k, n, label]) => (
@@ -209,7 +210,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
         )}
       </main>
 
-      <FirmSocietyPanel society={byId(openId)} dues={dues} isOpenNow={status.open?.societyId === openId} busy={busy} saving={saving !== null} onClose={() => setOpenId(null)} onOpen={onOpen} onMark={(d) => void mark(d, d.state !== 'done')} />
+      <FirmSocietyPanel society={byId(openId)} dues={all} today={today} onChanged={onReload} isOpenNow={status.open?.societyId === openId} busy={busy} saving={saving !== null} onClose={() => setOpenId(null)} onOpen={onOpen} onMark={(d) => void mark(d, d.state !== 'done')} />
 
       {said && (
         <div role={said.bad ? 'alert' : 'status'} className={`pointer-events-auto fixed bottom-5 left-1/2 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg py-2 pl-4 pr-2 shadow-xl ${said.bad ? 'bg-destructive text-destructive-foreground' : 'bg-slate-900 text-white'}`}>

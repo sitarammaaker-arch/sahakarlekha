@@ -106,6 +106,7 @@ const SocietySetup = lazyWithRetry(() => import("./pages/SocietySetup"));
 const ShareRegister = lazyWithRetry(() => import("./pages/ShareRegister"));
 const LoanRegister = lazyWithRetry(() => import("./pages/LoanRegister"));
 const Deposits = lazyWithRetry(() => import("./pages/Deposits"));
+const FirmRequests = lazyWithRetry(() => import("./pages/FirmRequests"));
 const ComplianceCalendar = lazyWithRetry(() => import("./pages/ComplianceCalendar"));
 const RoleDashboard = lazyWithRetry(() => import("./pages/RoleDashboard"));
 const StatutoryReconciliation = lazyWithRetry(() => import("./pages/StatutoryReconciliation"));
@@ -382,6 +383,7 @@ const AppRoutes = () => {
       <Route path="/share-register" element={<ProtectedRoute><ShareRegister /></ProtectedRoute>} />
       <Route path="/loan-register" element={<ProtectedRoute><LoanRegister /></ProtectedRoute>} />
       <Route path="/deposits" element={<ProtectedRoute><Deposits /></ProtectedRoute>} />
+      <Route path="/firm-requests" element={<ProtectedRoute><FirmRequests /></ProtectedRoute>} />
       <Route path="/compliance-calendar" element={<ProtectedRoute><ComplianceCalendar /></ProtectedRoute>} />
       <Route path="/my-dashboard" element={<ProtectedRoute><RoleDashboard /></ProtectedRoute>} />
       <Route path="/statutory-reconciliation" element={<ProtectedRoute><StatutoryReconciliation /></ProtectedRoute>} />

@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { idleDays, isIdle } from '@/lib/firm/dues';
+import { idleDays, isIdle, monthName } from '@/lib/firm/dues';
 import { planLine, type SocietySummary } from '@/lib/firm/overview';
 
 export const FirmSocieties: React.FC<{ societies: SocietySummary[]; openId: string | null; today: string; onPick: (s: SocietySummary) => void }> = ({ societies, openId, today, onPick }) => {
@@ -22,6 +22,9 @@ export const FirmSocieties: React.FC<{ societies: SocietySummary[]; openId: stri
               <b className="block break-words font-semibold leading-snug">{s.name}{openId === s.societyId && <span className="ml-2 text-sm font-medium text-primary">({L('अभी खुली है', 'open now')})</span>}</b>
               <span className="block text-sm text-muted-foreground">
                 {s.role === 'viewer' ? L('सिर्फ़ देखना', 'View only') : s.kind === 'write' ? L('लेखन', 'Writing') : L('ऑडिट', 'Audit')}, <span className={isIdle(s, today) ? 'font-medium text-destructive' : ''}>{last}</span>
+                {s.doneMonth && <>, {L(`${monthName(s.doneMonth)} पूरा`, `${monthName(s.doneMonth)} finished`)}</>}
+                {(s.answered ?? 0) > 0 && <span className="block font-medium text-primary">{L(`${s.answered} जवाब ${s.answered === 1 ? 'आया' : 'आए'}, देखें`, `${s.answered} answered, please look`)}</span>}
+                {(s.asked ?? 0) > 0 && <span className="block">{L(`${s.asked} जवाब बाकी`, `${s.asked} waiting for an answer`)}</span>}
                 {plan?.warn && <span className="block font-medium text-destructive">{plan.text}</span>}
               </span>
             </span>

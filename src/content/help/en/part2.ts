@@ -422,6 +422,7 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
       'Having the firm that wrote the books also audit those years.',
     ],
     faqs: [
+      { q: 'The firm asked for a bill or some information. How do we answer?', a: 'A blue line appears at the top when you open the app. Press "See and answer", write the answer or add a photo of the paper, then press "Send the answer".' },
       { q: 'Can the firm delete the society data?', a: 'No. A firm cannot delete a row in any register, lock the year or add users.' },
       { q: 'Does the firm count towards our users?', a: 'No. People of the firm are not counted in the user limit of your plan.' },
       { q: 'How do we know when the firm opened the society?', a: 'The Audit Trail records which person of the firm opened the society and when.' },
@@ -445,6 +446,8 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
       'Sign in with the firm email and enter the **6-digit code** from the app. The first time, scan the QR to set up 2FA, and write down the recovery codes and keep them safe.',
       'The **"Today"** page shows the TDS, GST, PF, ESI, income-tax and audit dates of all societies together. Red means over, orange means within 7 days. Below it are 6 months of vouchers, waiting approvals and open objections of each society.',
       'When the work is done, press that date. It is marked **"Filed"** in the society\'s compliance calendar, under your name.',
+      'To finish a month, press a society\'s name and open **"Close a month"**. The software itself checks waiting approvals, the Trial Balance, the bank reconciliation and that month\'s dates. You check the other three points and tick them.',
+      'If you need a bill or an answer from the society, write it under **"Questions"**. The people of the society see it at the top when they open the app.',
       'Press a society\'s name, then **"Open the society"**. To go to another one, press **"Change society"** at the top. Only one society is open at a time.',
       'If the society is already on SahakarLekha, give its Admin the code shown under **"Add a society"**. Only the Admin links the firm.',
       'If the society is new, press **"Set up a new society"** and give the office-bearer\'s own email. By accepting the invitation that person becomes the Admin. Until then you can enter vouchers and opening balances for 30 days.',
@@ -457,7 +460,8 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
     ],
     faqs: [
       { q: 'What if I press "Filed" by mistake?', a: 'Press "Undo" or "Take back" on the same day. Each person can take back only their own mark. After that day the society Admin can remove it in the compliance calendar.' },
-      { q: 'Why does a society show no dates?', a: 'TDS dates need the TAN, GST dates the GSTIN, and PF and ESI dates an active employee on record. Dates before the firm was linked are not shown.' },
+      { q: 'Why does a society show no dates?', a: 'TDS dates need the TAN, GST dates the GSTIN, and PF and ESI dates an active employee on record. Unmarked dates from before the firm was linked are shown apart when you press the society.' },
+      { q: 'Does "Close a month" lock the books?', a: 'No. It is the firm\'s own list. Nothing changes in the society\'s books.' },
       { q: 'What if a staff member leaves?', a: 'Press "Switch off". They lose every society right away. The entries they made remain.' },
       { q: 'What if a staff member loses the phone?', a: 'With a recovery code they can still sign in. Without one, the owner presses "Start 2FA over"; the staff member then logs out, signs in with the password and sets up 2FA on the new phone.' },
       { q: 'How many staff can a firm have?', a: 'Up to 10 for now. Invitations that were sent count too.' },
