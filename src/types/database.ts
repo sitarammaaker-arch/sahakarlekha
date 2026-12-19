@@ -9978,6 +9978,10 @@ export type Database = {
         }
         Returns: Json
       }
+      firm_mark_filed: {
+        Args: { p_item_id: string; p_on: boolean; p_society_id: string }
+        Returns: Json
+      }
       firm_mfa_enroll: {
         Args: { p_code: string; p_secret: string }
         Returns: boolean

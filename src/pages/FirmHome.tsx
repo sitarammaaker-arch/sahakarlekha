@@ -5,7 +5,6 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Link } from '@/components/LocalLink';
 import QRCode from 'qrcode';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,9 +17,7 @@ import { formatSecret, generateSecret, otpauthUri } from '@/lib/totp';
 import { setAuthSession } from '@/lib/authSession';
 import { clearSocietyStorage } from '@/lib/firm/session';
 import { ConfirmHost } from '@/components/ConfirmHost';
-import { FirmDesk } from '@/components/firm/FirmDesk';
-import { FirmSocieties } from '@/components/firm/FirmSocieties';
-import { FirmStaff } from '@/components/firm/FirmStaff';
+import { FirmDashboard } from '@/components/firm/FirmDashboard';
 import { linkErrorText, readOverview } from '@/lib/firm/links';
 import type { SocietySummary } from '@/lib/firm/overview';
 import {
@@ -115,9 +112,38 @@ const FirmHome: React.FC = () => {
   );
   const codeReady = useRecovery ? code.replace(/[^a-zA-Z0-9]/g, '').length >= 8 : code.length === 6;
 
+  if (typeof view === 'object' && view.active && !view.mfaPending) {
+    const safety = (
+      <section className="space-y-3 rounded-lg border bg-card p-5">
+        <h2 className="font-semibold">{L('Recovery कोड', 'Recovery codes')}</h2>
+        {recovery ? (
+          <>
+            <p className="text-sm">{L('ये 8 कोड लिखकर सुरक्षित रखें। फ़ोन खोने पर हर कोड एक बार चलेगा। ये दोबारा नहीं दिखेंगे।', 'Write down these 8 codes and keep them safe. Each works once if you lose your phone. They will not be shown again.')}</p>
+            <div className="grid grid-cols-2 gap-2 font-mono text-sm">{recovery.map((c) => <code key={c} className="rounded bg-muted px-2 py-1 text-center">{c}</code>)}</div>
+          </>
+        ) : askRecovery ? (
+          <form onSubmit={makeRecovery} className="space-y-3">
+            <p className="text-sm text-muted-foreground">{L('फ़ोन खो जाए तो इन्हीं से login होगा। App में दिख रहा नया कोड डालें।', 'You will need these if you lose your phone. Enter the code the app shows now.')}</p>
+            {codeInput}
+            <Button type="submit" disabled={busy || code.length !== 6}>{L('कोड बनाएँ', 'Create codes')}</Button>
+          </form>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setAskRecovery(true)}>{L('नए recovery कोड बनाएँ', 'Create new recovery codes')}</Button>
+        )}
+      </section>
+    );
+    return (
+      <>
+        <ConfirmHost />{/* this page is outside AppDataShell, which draws the dialogs of the rest of the app */}
+        {error && <p role="alert" className="border-b border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">{error}</p>}
+        <FirmDashboard status={view} societies={societies} listError={listError} busy={busy} onOpen={(s) => void open(s)} onReload={() => void load()}
+          onSignOut={() => void signOut()} startOnSafety={askRecovery} safety={safety} />
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center bg-background p-4 sm:p-8">
-      <ConfirmHost />{/* this page is outside AppDataShell, which draws the dialogs of the rest of the app */}
       <div className="w-full max-w-2xl space-y-5">
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -164,55 +190,6 @@ const FirmHome: React.FC = () => {
           </form>
         )}
 
-        {typeof view === 'object' && view.active && !view.mfaPending && (
-          <>
-            <section className="space-y-3 rounded-lg border bg-card p-5">
-              <h2 className="font-semibold">{L('मेरी समितियाँ', 'My societies')}</h2>
-              {!view.accessOn && <p className="text-sm text-destructive">{L('Firm की पहुँच अभी रोकी गई है। थोड़ी देर बाद देखें या सहकार लेखा support से बात करें।', 'Firm access is paused for now. Please check later or contact SahakarLekha support.')}</p>}
-              {view.accessOn && listError && (
-                <div className="space-y-2">
-                  <p role="alert" className="text-sm text-destructive">{listError}</p>
-                  <Button size="sm" variant="outline" onClick={() => void load()}>{L('दोबारा कोशिश करें', 'Try again')}</Button>
-                </div>
-              )}
-              {view.accessOn && !listError && societies.length === 0 && (
-                <p className="text-sm text-muted-foreground">{view.role === 'owner'
-                  ? L('अभी कोई समिति आपकी firm से जुड़ी नहीं है। नीचे "समिति जोड़ें" देखें।', 'No society is linked to your firm yet. See "Add a society" below.')
-                  : L('अभी आपको कोई समिति नहीं दी गई है। अपनी firm के मालिक से कहें।', 'You have not been given a society yet. Please ask your firm owner.')}</p>
-              )}
-              {view.accessOn && !listError && societies.length > 0 && (
-                <>
-                  <p className="text-sm text-muted-foreground">{L('खोलने के लिए समिति पर दबाएँ। जिसमें सबसे ज़्यादा दिन से एंट्री नहीं हुई, वह सबसे ऊपर है।', 'Press a society to open it. The one longest without an entry is at the top.')}</p>
-                  <FirmSocieties societies={societies} openId={view.open?.societyId ?? null} busy={busy} onOpen={(s) => void open(s)} />
-                </>
-              )}
-              <p className="text-xs text-muted-foreground">{L('एक बार में एक ही समिति खुलती है। दूसरे tab में दूसरी समिति खोलने पर यह tab रुक जाएगा।', 'Only one society is open at a time. Opening another one in a second tab stops the first tab.')}</p>
-            </section>
-
-            <p className="text-sm"><Link to="/help/firm-many-societies" target="_blank" className="text-primary underline">{L('मदद: firm एक login से कई समितियाँ कैसे सँभाले', 'Help: how a firm handles many societies with one login')}</Link></p>
-
-            {view.role === 'owner' && view.accessOn && <FirmDesk onCreated={() => void load()} />}
-            {view.role === 'owner' && view.accessOn && <FirmStaff societies={societies} />}
-
-            <section className="space-y-3 rounded-lg border bg-card p-5">
-              <h2 className="font-semibold">{L('Recovery कोड', 'Recovery codes')}</h2>
-              {recovery ? (
-                <>
-                  <p className="text-sm">{L('ये 8 कोड लिखकर सुरक्षित रखें। फ़ोन खोने पर हर कोड एक बार चलेगा। ये दोबारा नहीं दिखेंगे।', 'Write down these 8 codes and keep them safe. Each works once if you lose your phone. They will not be shown again.')}</p>
-                  <div className="grid grid-cols-2 gap-2 font-mono text-sm">{recovery.map((c) => <code key={c} className="rounded bg-muted px-2 py-1 text-center">{c}</code>)}</div>
-                </>
-              ) : askRecovery ? (
-                <form onSubmit={makeRecovery} className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{L('फ़ोन खो जाए तो इन्हीं से login होगा। App में दिख रहा नया कोड डालें।', 'You will need these if you lose your phone. Enter the code the app shows now.')}</p>
-                  {codeInput}
-                  <Button type="submit" disabled={busy || code.length !== 6}>{L('कोड बनाएँ', 'Create codes')}</Button>
-                </form>
-              ) : (
-                <Button variant="outline" size="sm" onClick={() => setAskRecovery(true)}>{L('नए recovery कोड बनाएँ', 'Create new recovery codes')}</Button>
-              )}
-            </section>
-          </>
-        )}
       </div>
     </div>
   );

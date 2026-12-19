@@ -50,6 +50,8 @@ export const acceptInvite = (token: string, name: string, password: string, keep
 
 // 214
 export const readOverview = () => ask<{ societies: SocietySummary[] }>('firm_society_overview');
+/** 216: the society's own "filed" mark, set without opening the society. */
+export const markFiled = (societyId: string, itemId: string, on: boolean) => ask<{ already?: boolean }>('firm_mark_filed', { p_society_id: societyId, p_item_id: itemId, p_on: on });
 export const listStaff = () => ask<StaffData>('firm_staff_list');
 export const inviteStaff = (name: string, email: string) => ask<object>('firm_staff_invite', { p_name: name, p_email: email });
 export const cancelStaffInvite = (id: string) => ask<object>('firm_staff_invite_cancel', { p_invite_id: id });
@@ -93,6 +95,9 @@ export function linkErrorText(error: string): string {
     case 'staff_limit': return tr('Staff की सीमा पूरी है। किसी को बंद करें या कोई रुका न्योता वापस लें।', 'The staff limit is reached. Switch someone off or withdraw a waiting invitation.');
     case 'staff_gone': return tr('यह staff या न्योता अब सूची में नहीं है। सूची दोबारा देखें।', 'This person or invitation is no longer in the list. Please check the list again.');
     case 'society_gone': return tr('यह समिति अब आपकी firm से जुड़ी नहीं है।', 'This society is no longer linked to your firm.');
+    case 'mark_not_writer': return tr('निशान वही firm लगा सकती है जो इस समिति के खाते लिखती है।', 'Only a firm that writes this society\'s books can mark a date.');
+    case 'mark_not_yours': return tr('आप सिर्फ़ अपना, आज लगाया निशान हटा सकते हैं। बाकी समिति का Admin अनुपालन कैलेंडर से हटा सकता है।', 'You can take back only a mark you made today. The society Admin can remove others in the compliance calendar.');
+    case 'fy_locked': return tr('इस समिति का वित्तीय वर्ष audit के लिए बंद है, इसलिए निशान नहीं बदला जा सकता।', 'This society\'s financial year is locked for audit, so the mark cannot be changed.');
     case 'nothing': case 'bad_link': return tr('यह link अब काम का नहीं है। 7 दिन पूरे हो गए, नया न्योता भेजा गया, या इसे इस्तेमाल कर लिया गया है। Firm से नया न्योता मँगाएँ, या login करें।', 'This link no longer works. Seven days have passed, a newer invitation was sent, or it was already used. Ask the firm for a new one, or sign in.');
     case 'password_short': return tr('पासवर्ड कम से कम 6 अक्षर का रखें।', 'The password must have at least 6 characters.');
     case 'choose_firm': return tr('चुनें कि firm को रखना है या नहीं।', 'Choose whether to keep the firm.');
