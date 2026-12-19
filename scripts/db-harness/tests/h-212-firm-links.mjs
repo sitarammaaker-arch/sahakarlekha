@@ -14,6 +14,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  ✓ 
 const msg = (r) => (r.ok ? `OK rows=${r.rowCount} ${JSON.stringify(r.rows?.[0] ?? null)?.slice(0, 300)}` : `${r.error.code} ${r.error.message}`);
 
 await inRollback(async (tx) => {
+  if ((await tx.query(`select to_regclass('public.firm_terms') t`)).rows[0].t) await tx.query(`delete from public.firm_terms`);   // 218 has its own test
   const q = async (sql, p) => (await tx.query(sql, p)).rows;
   const tag = randomUUID().slice(0, 8);
   const mail = (n) => `${n}-${tag}@harness.test`;

@@ -18,7 +18,8 @@ import { setAuthSession } from '@/lib/authSession';
 import { clearSocietyStorage } from '@/lib/firm/session';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { FirmDashboard } from '@/components/firm/FirmDashboard';
-import { linkErrorText, readOverview } from '@/lib/firm/links';
+import { FirmTerms, FirmTermsRecord } from '@/components/firm/FirmTerms';
+import { linkErrorText, readOverview, readTerms, type FirmTermsData } from '@/lib/firm/links';
 import type { SocietySummary } from '@/lib/firm/overview';
 import {
   enrollFirmMfa, newFirmRecoveryCodes, openFirmSociety, readFirmStatus, verifyFirmMfa, verifyFirmRecovery,
@@ -43,6 +44,7 @@ const FirmHome: React.FC = () => {
   const [qr, setQr] = useState('');
   const [recovery, setRecovery] = useState<string[] | null>(null);
   const [askRecovery, setAskRecovery] = useState(false);
+  const [terms, setTerms] = useState<FirmTermsData | null>(null);
 
   const load = useCallback(async () => {
     const s = await readFirmStatus();
@@ -50,6 +52,11 @@ const FirmHome: React.FC = () => {
     if (!s) { setView('stranger'); return; }
     // A 2FA reset leaves this tab's token "passed" until it is renewed; the user still has to set 2FA up.
     if (!s.mfaEnabled) s.mfaPending = true;
+    if (s.active && !s.mfaPending) {
+      const t = await readTerms();   // not answered: carry on, the server refuses by itself and the page says so
+      setTerms(t.ok ? t : null);
+      if (t.ok && !t.accepted) { setView(s); return; }
+    }
     if (s.active && s.accessOn && !s.mfaPending) {
       const o = await readOverview();
       setListError(o.ok === false ? linkErrorText(o.error) : '');
@@ -112,7 +119,8 @@ const FirmHome: React.FC = () => {
   );
   const codeReady = useRecovery ? code.replace(/[^a-zA-Z0-9]/g, '').length >= 8 : code.length === 6;
 
-  if (typeof view === 'object' && view.active && !view.mfaPending) {
+  const termsOpen = terms !== null && !terms.accepted;
+  if (typeof view === 'object' && view.active && !view.mfaPending && !termsOpen) {
     const safety = (
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">{L('Recovery कोड', 'Recovery codes')}</h2>
@@ -137,7 +145,7 @@ const FirmHome: React.FC = () => {
         <ConfirmHost />{/* this page is outside AppDataShell, which draws the dialogs of the rest of the app */}
         {error && <p role="alert" className="border-b border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">{error}</p>}
         <FirmDashboard status={view} societies={societies} listError={listError} busy={busy} onOpen={(s, to) => void open(s, to)} onReload={() => void load()}
-          onSignOut={() => void signOut()} startOnSafety={askRecovery} safety={safety} />
+          onSignOut={() => void signOut()} startOnSafety={askRecovery} safety={<>{safety}{terms && <FirmTermsRecord terms={terms} />}</>} />
       </>
     );
   }
@@ -190,6 +198,7 @@ const FirmHome: React.FC = () => {
           </form>
         )}
 
+        {typeof view === 'object' && view.active && !view.mfaPending && termsOpen && terms && <FirmTerms terms={terms} isOwner={view.role === 'owner'} onAccepted={() => void load()} />}
       </div>
     </div>
   );

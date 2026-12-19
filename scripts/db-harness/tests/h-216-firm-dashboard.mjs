@@ -11,6 +11,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  ✓ 
 const J = (v) => JSON.stringify(v)?.slice(0, 400);
 
 await inRollback(async (tx) => {
+  if ((await tx.query(`select to_regclass('public.firm_terms') t`)).rows[0].t) await tx.query(`delete from public.firm_terms`);   // 218 has its own test
   const q = async (sql, p) => (await tx.query(sql, p)).rows;
   const tag = randomUUID().slice(0, 8), mail = (n) => `${n}-${tag}@harness.test`;
   const owner = async () => { await tx.asOwner(); await tx.query(`select set_config('request.headers', '', true)`); };

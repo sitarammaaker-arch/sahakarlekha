@@ -44,6 +44,7 @@ const totp = (secret) => {
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
 await inRollback(async (tx) => {
+  if ((await tx.query(`select to_regclass('public.firm_terms') t`)).rows[0].t) await tx.query(`delete from public.firm_terms`);   // 218 has its own test
   const q = async (sql, p) => (await tx.query(sql, p)).rows;
   const tag = randomUUID().slice(0, 8);
   const mail = (n) => `${n}-${tag}@harness.test`;
@@ -371,7 +372,7 @@ await inRollback(async (tx) => {
   await tx.query('rollback to savepoint broken');
   // 217, 216, 214 and 212 build on 211: undone first, applied again after it.
   const sql = (f) => readFileSync(resolve(ROOT, 'supabase/migrations', f), 'utf8').replace(/^\s*(begin|commit);\s*$/gm, '');
-  await owner(); await tx.query(sql('217_firm_month_and_requests_down.sql')); await tx.query(sql('216_firm_dashboard_down.sql')); await tx.query(sql('214_firm_staff_and_overview_down.sql')); await tx.query(sql('212_firm_links_and_invites_down.sql')); await tx.query(sql('211_firm_workspace_down.sql'));
+  await owner(); await tx.query(sql('218_firm_terms_down.sql')); await tx.query(sql('217_firm_month_and_requests_down.sql')); await tx.query(sql('216_firm_dashboard_down.sql')); await tx.query(sql('214_firm_staff_and_overview_down.sql')); await tx.query(sql('212_firm_links_and_invites_down.sql')); await tx.query(sql('211_firm_workspace_down.sql'));
   const prev = await capture();
   const keys = Object.keys(after), diff = keys.filter((k) => JSON.stringify(after[k]) !== JSON.stringify(prev[k]));
   ok(`${keys.length} results for 8 logins (tokens, helpers, read/update/delete on every table) are identical`, diff.length === 0, '\n      ' + diff.slice(0, 15).map((k) => `${k}: before ${JSON.stringify(prev[k])} after ${JSON.stringify(after[k])}`).join('\n      '));
@@ -388,7 +389,7 @@ await inRollback(async (tx) => {
     return { read: await run('select count(amount) from public.vouchers'), page: await run(`select * from public.vouchers order by id limit 1000`), write: await run(`update public.members set name = name where id like 'big-12%' and length(id) = 8`), login: (await owner(), await run(`select public.custom_access_token_hook('{"claims":{"email":"${mail('acc')}","session_id":"x"}}'::jsonb) from generate_series(1, 200)`)) };
   };
   await time(); const t1 = await time();
-  await owner(); await tx.query(sql('211_firm_workspace.sql')); await tx.query(sql('212_firm_links_and_invites.sql')); await tx.query(sql('214_firm_staff_and_overview.sql')); await tx.query(sql('216_firm_dashboard.sql')); await tx.query(sql('217_firm_month_and_requests.sql'));
+  await owner(); await tx.query(sql('211_firm_workspace.sql')); await tx.query(sql('212_firm_links_and_invites.sql')); await tx.query(sql('214_firm_staff_and_overview.sql')); await tx.query(sql('216_firm_dashboard.sql')); await tx.query(sql('217_firm_month_and_requests.sql')); await tx.query(sql('218_firm_terms.sql')); await tx.query('delete from public.firm_terms');
   await time(); const t2 = await time();
   for (const k of Object.keys(t1)) ok(`${k}: ${t1[k].toFixed(1)} ms before, ${t2[k].toFixed(1)} ms after`, t2[k] <= t1[k] * 1.5 + 3);
 });

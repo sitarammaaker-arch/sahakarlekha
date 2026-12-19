@@ -29,7 +29,7 @@ export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
 async function ask<T>(fn: string, args: Record<string, unknown> = {}): Promise<Answer<T>> {
   try {
     const { data, error } = await (await getSupabase()).rpc(fn, args);
-    if (error) return { ok: false, error: /\b(firm_(?:not_admin|not_owner|not_signed_in|access_off))\b/.exec(error.message)?.[1] ?? 'unreachable' };
+    if (error) return { ok: false, error: /\b(firm_(?:not_admin|not_owner|not_signed_in|access_off|terms))\b/.exec(error.message)?.[1] ?? 'unreachable' };
     const d = data as ({ ok?: boolean; error?: string } & T) | null;
     if (d === null || d === undefined) return { ok: false, error: 'nothing' };
     return d.ok === false ? { ok: false, error: d.error ?? 'unreachable' } : { ...d, ok: true };
@@ -52,6 +52,11 @@ export const acceptInvite = (token: string, name: string, password: string, keep
 export const readOverview = () => ask<{ societies: SocietySummary[] }>('firm_society_overview');
 /** 216: the society's own "filed" mark, set without opening the society. */
 export const markFiled = (societyId: string, itemId: string, on: boolean) => ask<{ already?: boolean }>('firm_mark_filed', { p_society_id: societyId, p_item_id: itemId, p_on: on });
+// 218: the terms a firm accepts at its first login
+export interface FirmTermsData { accepted: boolean; version?: string; hi?: string; en?: string; by?: string | null; at?: string | null }
+export const readTerms = () => ask<FirmTermsData>('firm_terms_read');
+export const acceptTerms = (version: string) => ask<object>('firm_terms_accept', { p_version: version });
+
 // 217: the month-closing checklist, and asking the society
 export type MonthItem = 'bills' | 'cash' | 'review' | 'done';
 export interface MonthView { month: string; pending: number; difference: number; banks: { name: string; ok: boolean }[]; marks: { item: MonthItem; by: string; at: string }[] }
@@ -88,7 +93,7 @@ export const linkKindLabel = (k: LinkKind): string =>
 export const mailSoonText = (): string =>
   tr('ईमेल आम तौर पर एक-दो मिनट में पहुँचता है। 10 मिनट में न मिले तो Spam भी देखें।', 'The mail usually arrives in a minute or two. If it is not there in 10 minutes, check Spam too.');
 
-/** Every error word of migrations 212 to 217, in the reader's language. */
+/** Every error word of migrations 212 to 218, in the reader's language. */
 export function linkErrorText(error: string): string {
   switch (error) {
     case 'code_not_found': return tr('इस code की कोई firm नहीं मिली। Firm से code दोबारा पूछें।', 'No firm has this code. Please check it with the firm.');
@@ -115,6 +120,8 @@ export function linkErrorText(error: string): string {
     case 'mark_not_writer': return tr('निशान वही firm लगा सकती है जो इस समिति के खाते लिखती है।', 'Only a firm that writes this society\'s books can mark a date.');
     case 'mark_not_yours': return tr('आप सिर्फ़ अपना, आज लगाया निशान हटा सकते हैं। बाकी समिति का Admin अनुपालन कैलेंडर से हटा सकता है।', 'You can take back only a mark you made today. The society Admin can remove others in the compliance calendar.');
     case 'fy_locked': return tr('इस समिति का वित्तीय वर्ष audit के लिए बंद है, इसलिए निशान नहीं बदला जा सकता।', 'This society\'s financial year is locked for audit, so the mark cannot be changed.');
+    case 'terms_changed': return tr('शर्तें बदल गई हैं। पेज दोबारा खोलकर नई शर्तें पढ़ें।', 'The terms have changed. Open the page again and read the new ones.');
+    case 'firm_terms': return tr('पहले firm का मालिक शर्तें मंज़ूर करे। पेज दोबारा खोलें।', 'The firm owner must accept the terms first. Open the page again.');
     case 'month_not_ready': return tr('पहले ऊपर के तीनों काम पर निशान लगाएँ।', 'Tick the three points above first.');
     case 'request_text': return tr('3 से 500 अक्षर में लिखें। Link या < > न लिखें।', 'Write 3 to 500 letters, without links or < >.');
     case 'request_nobody': return tr('इस समिति में अभी कोई पदाधिकारी नहीं जुड़ा है, इसलिए जवाब देने वाला कोई नहीं है।', 'No office-bearer has joined this society yet, so nobody could answer.');
