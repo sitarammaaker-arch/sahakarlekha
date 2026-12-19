@@ -7,6 +7,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log(`  ✓ ${name}`); } else { fail++; console.log(`  ✗ ${name} ${extra}`); } };
 const msg = (r) => (r.ok ? `OK ${JSON.stringify(r.rows)} rows=${r.rowCount}` : r.error.message);
 await inRollback(async (tx) => {
+  if ((await tx.query(`select to_regclass('public.firm_terms') t`)).rows[0].t) await tx.query(`delete from public.firm_terms`);   // 218 has its own test
   const A = randomUUID(), B = randomUUID(), mail = (n) => `${n}-${A.slice(0, 8)}@harness.test`;
   for (const s of [A, B]) {
     await tx.query(`insert into public.societies (id, name, registration_no, district, state) values ($1, 'H', $2, 'x', 'hr')`, [s, s]);

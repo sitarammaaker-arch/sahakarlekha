@@ -60,6 +60,8 @@ const KNOWN_EXCLUSIONS = Object.freeze({
   firm_log: 'what a firm owner did with its staff (214): evidence about the firm, not a society\'s records',
   firm_month_marks: 'the firm\'s own month-closing ticks (217): working notes about its work, not a society\'s records',
   firm_requests: 'questions of a linked firm and their answers (217): they hang on the live link, which a restore must not bring back; photos are in voucher_attachments',
+  firm_terms: 'the wording of the terms (218), the same for every firm; not a society\'s records',
+  firm_terms_accepted: 'who accepted the terms for a firm, when and in which words (218): evidence. A restore must not be able to rewrite it',
   firm_code_tries: 'wrong firm codes typed in the last day (212); a counter, not records',
 });
 

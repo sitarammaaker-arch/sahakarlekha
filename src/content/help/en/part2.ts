@@ -443,7 +443,7 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
     tldr: 'In the firm login, "Today" shows the dates of all societies → press a society\'s name and "Open the society" → work → "Change society" at the top. The owner invites people with "Add staff" and decides who works in which society. This feature is still on trial with a few selected firms.',
     prerequisites: ['A firm login, which SahakarLekha support creates for now', 'An app such as Google Authenticator on your phone, because 2FA is required'],
     steps: [
-      'Sign in with the firm email and enter the **6-digit code** from the app. The first time, scan the QR to set up 2FA, and write down the recovery codes and keep them safe.',
+      'Sign in with the firm email and enter the **6-digit code** from the app. The first time, scan the QR to set up 2FA, and write down the recovery codes and keep them safe. Then the owner reads the terms and presses **"I accept"**; no paper is needed.',
       'The **"Today"** page shows the TDS, GST, PF, ESI, income-tax and audit dates of all societies together. Red means over, orange means within 7 days. Below it are 6 months of vouchers, waiting approvals and open objections of each society.',
       'When the work is done, press that date. It is marked **"Filed"** in the society\'s compliance calendar, under your name.',
       'To finish a month, press a society\'s name and open **"Close a month"**. The software itself checks waiting approvals, the Trial Balance, the bank reconciliation and that month\'s dates. You check the other three points and tick them.',

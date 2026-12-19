@@ -169,6 +169,14 @@ ok('a hidden tab asks nothing; coming back asks at once', /if \(document\.visibi
 for (const f of ['components/firm/FirmDashboard.tsx', 'components/firm/FirmAsk.tsx', 'components/firm/FirmRequestBanner.tsx', 'pages/FirmRequests.tsx']) ok(`${f} stays fresh`, /useStayFresh\(/.test(read('src/' + f)));
 ok('a late answer never undoes our own change on the dashboard', /if \(o\.ok === false \|\| changes\.current !== before\) return;/.test(dash) && (dash.match(/changes\.current\+\+/g) ?? []).length === 3);
 
+// ── migration 218: the terms, accepted on screen ──
+const up8 = read('supabase/migrations/218_firm_terms.sql'), down8 = read('supabase/migrations/218_firm_terms_down.sql');
+ok('every door of a firm asks for the terms: its functions and the opening of a society', ['_firm_user', '_firm_owner', '_firm_open_needs_terms'].every((f) => /_firm_terms_ok\(.*?raise exception 'firm_terms'/s.test(fn(up8, f))) && /before insert or update on public\.firm_active_society/.test(up8));
+ok('218 down gives back 214 and 212', fn(down8, '_firm_user') === fn(up4, '_firm_user') && fn(down8, '_firm_owner') === fn(up2, '_firm_owner'));
+ok('only the owner accepts, and the words are kept', /u\.role <> 'owner'/.test(fn(up8, 'firm_terms_accept')) && /t\.text_hi, t\.text_en/.test(fn(up8, 'firm_terms_accept')));
+ok('its refusals have their sentences', ['terms_changed', 'firm_terms'].every((w) => LINKS.includes(`case '${w}'`)) && /access_off\|terms\)/.test(LINKS));
+ok('the page asks for the terms before it reads any society', (() => { const h = read('src/pages/FirmHome.tsx'); return h.indexOf('await readTerms()') > 0 && h.indexOf('await readTerms()') < h.indexOf('await readOverview()'); })());
+
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');
 ok('trash buttons are hidden from a firm, unsaved form lines are not', /\[data-firm\] button:has\(\.lucide-trash2[^{]*:not\(\[data-unsaved-row\]\)/.test(css) && /\[data-firm\] button\[data-delete\]/.test(css) && /toggleAttribute\('data-firm', isFirm\)/.test(read('src/components/firm/FirmGuard.tsx')));

@@ -28,6 +28,15 @@ Firm की पहुँच अब भी **बंद** है।
 2. Schema snapshot और DB types ताज़ा करें (यह Claude से करवाएँ)। ये उसी PR में जाते हैं।
 3. **PR merge करें।** कोई Edge Function deploy नहीं करना है।
 
+## एक बार: शर्तों की मंज़ूरी चालू करना (migration 218)
+1. **Merge से पहले:** SQL Editor में `supabase/migrations/218_firm_terms.sql` पूरा चलाएँ। आख़िर में यह दिखना चाहिए: `terms v1, accepted 0, firm_can_call true, anon_can_call false, migration 1`।
+2. Snapshot और types ताज़ा करें (Claude से), फिर **PR merge करें**।
+
+Firm का मालिक पहली बार login करके शर्तें और घोषणा स्क्रीन पर मंज़ूर करता है। तब तक उस firm का कोई login कुछ नहीं खोल सकता। किसने कब मंज़ूर कीं:
+```sql
+select firm_name, by_name, by_email, at, version from public.firm_terms_accepted order by at desc;
+```
+
 Firm के सवाल पर ईमेल नहीं जाता; समिति को app में ऊपर दिखता है। Firm हटाने पर उसके सवाल समिति की सूची से हट जाते हैं।
 
 Firm किस समिति में कौन-सा निशान लगाती या हटाती है, वह `firm_log` में `filed` और `filed_undo` नाम से दर्ज होता है।
@@ -35,7 +44,7 @@ Firm किस समिति में कौन-सा निशान लग
 चरण 1 में यही काम `211_firm_workspace.sql` और 9 Edge Functions से हुआ था (PR 972, 19-12-2026)।
 
 ## Pilot से पहले ज़रूरी
-- **सहमति के शब्द** अभी `draft-1` हैं। CA/वकील से जँचवाएँ। बदले हुए शब्द ऐसे डालें (दोनों प्रकार के लिए, एक साथ):
+- **सहमति के शब्द** `v1` लागू हैं (19-12-2026)। वकील से नहीं जँचवाए हैं। बदले हुए शब्द ऐसे डालें, version बढ़ाकर (दोनों प्रकार के लिए, एक साथ):
   ```sql
   begin;
   update public.firm_consent_texts set is_current = false where is_current;
@@ -51,7 +60,7 @@ Firm किस समिति में कौन-सा निशान लग
 1. Supabase → Authentication → Users → **Add user**: firm के मालिक का ईमेल और एक अस्थायी password, "Auto Confirm User" चालू। यह ईमेल किसी समिति के login में नहीं होना चाहिए।
 2. Firm बनाएँ। जवाब में firm का code मिलेगा। मालिक को यह अपनी `/firm` स्क्रीन पर भी दिखेगा:
    ```sql
-   select public.firm_admin_create('<firm का नाम>', 'ca', '<ईमेल>', '<मालिक का नाम>', '<घोषणा: सरकारी कर्मचारी नहीं>');
+   select public.firm_admin_create('<firm का नाम>', 'ca', '<ईमेल>', '<मालिक का नाम>');
    ```
    प्रकार: `accountant`, `ca`, `advocate` या `other`।
 3. Firm का staff मालिक खुद जोड़ता है: `/firm` → "Staff जोड़ें" (10 तक)। वही तय करता है कि कौन किस समिति में काम करे, और login बंद कर सकता है।
@@ -77,7 +86,7 @@ select g.at, g.by_email, g.action, g.target, g.detail from public.firm_log g joi
 - हम SQL से भी जोड़ सकते हैं, पर सिर्फ़ तब जब समिति का Admin खुद न कर पाए और लिखित मंज़ूरी हो:
    ```sql
    select id, name from public.societies where name ilike '%<समिति का नाम>%';
-   select public.firm_admin_link('<firm code>', '<समिति की id>', 'write', '<समिति में किसने मंज़ूरी दी>', 'draft-1');
+   select public.firm_admin_link('<firm code>', '<समिति की id>', 'write', '<समिति में किसने मंज़ूरी दी>', 'v1');
    ```
 
 ## चालू और बंद
@@ -104,7 +113,7 @@ select at, action, kind, version, by_name, by_email, firm_name, reason from publ
 
 ## वापस लेना
 पहले सिर्फ़ `firm_access_set(false, ...)` से काम चलाएँ। पूरा वापस लेना हो तो इसी क्रम में:
-0. `supabase/migrations/217_firm_month_and_requests_down.sql`: checklist के निशान, सवाल और जवाब मिट जाते हैं, इसलिए पहले `firm_requests` की copy रखें।
+0. पहले `supabase/migrations/218_firm_terms_down.sql` (मंज़ूरी का रिकॉर्ड मिट जाता है, copy रखें), फिर `supabase/migrations/217_firm_month_and_requests_down.sql`: checklist के निशान, सवाल और जवाब मिट जाते हैं, इसलिए पहले `firm_requests` की copy रखें।
 1. `supabase/migrations/216_firm_dashboard_down.sql`: "भर दिया" के लगे निशान समिति के पास बने रहते हैं।
 2. `supabase/migrations/214_firm_staff_and_overview_down.sql`: रुके न्योते और `firm_log` मिट जाते हैं। जुड़ चुके staff का login और समितियाँ बनी रहती हैं।
 3. `supabase/migrations/212_firm_links_and_invites_down.sql`: सहमति का रिकॉर्ड मिट जाता है, इसलिए पहले `firm_consents` की copy रखें। जिन समितियों को पदाधिकारी ने स्वीकार नहीं किया, उनसे firm हट जाती है।

@@ -136,6 +136,7 @@ applied_migration 214
 applied_migration 215
 applied_migration 216
 applied_migration 217
+applied_migration 218
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -797,6 +798,20 @@ column firm_staff_invites.firm_id uuid not null
 column firm_staff_invites.id uuid not null default gen_random_uuid()
 column firm_staff_invites.name text not null
 column firm_staff_invites.token_hash text
+column firm_terms.created_at timestamp with time zone not null default now()
+column firm_terms.is_current boolean not null default true
+column firm_terms.text_en text not null
+column firm_terms.text_hi text not null
+column firm_terms.version text not null
+column firm_terms_accepted.at timestamp with time zone not null default now()
+column firm_terms_accepted.by_email text not null
+column firm_terms_accepted.by_name text not null
+column firm_terms_accepted.firm_id uuid not null
+column firm_terms_accepted.firm_name text not null
+column firm_terms_accepted.id bigint not null
+column firm_terms_accepted.text_en text not null
+column firm_terms_accepted.text_hi text not null
+column firm_terms_accepted.version text not null
 column firm_users.created_at timestamp with time zone not null default now()
 column firm_users.email text not null
 column firm_users.firm_id uuid not null
@@ -2591,6 +2606,9 @@ constraint firm_staff_invites.firm_staff_invites_firm_id_email_key UNIQUE (firm_
 constraint firm_staff_invites.firm_staff_invites_firm_id_fkey FOREIGN KEY (firm_id) REFERENCES firms(id) ON DELETE CASCADE
 constraint firm_staff_invites.firm_staff_invites_name_check CHECK ((btrim(name) <> ''::text))
 constraint firm_staff_invites.firm_staff_invites_pkey PRIMARY KEY (id)
+constraint firm_terms.firm_terms_pkey PRIMARY KEY (version)
+constraint firm_terms_accepted.firm_terms_accepted_firm_id_version_key UNIQUE (firm_id, version)
+constraint firm_terms_accepted.firm_terms_accepted_pkey PRIMARY KEY (id)
 constraint firm_users.firm_users_email_check CHECK (((email = lower(btrim(email))) AND (POSITION(('@'::text) IN (email)) > 1)))
 constraint firm_users.firm_users_email_key UNIQUE (email)
 constraint firm_users.firm_users_firm_id_fkey FOREIGN KEY (firm_id) REFERENCES firms(id) ON DELETE CASCADE
@@ -2883,6 +2901,7 @@ execute _firm_guard_table(p_table text)
 execute _firm_in_setup(p_society_id text)
 execute _firm_link_role(p_kind text, p_setup_until timestamp with time zone, p_society_id uuid)
 execute _firm_note(p_owner firm_users, p_action text, p_target text, p_detail text)
+execute _firm_open_needs_terms()
 execute _firm_open_society()
 execute _firm_owner()
 execute _firm_pick(p jsonb, p_keys text[])
@@ -2893,11 +2912,13 @@ execute _firm_refuse_opening()
 execute _firm_refuse_view_only()
 execute _firm_send_invite(p_link_id uuid)
 execute _firm_session_society(p_email text, p_session text)
+execute _firm_signed_in()
 execute _firm_society_admin()
 execute _firm_staff_invite_by(p_token text)
 execute _firm_staff_limit()
 execute _firm_staff_of(p_owner firm_users, p_user_id uuid)
 execute _firm_staff_used(p_firm_id uuid)
+execute _firm_terms_ok(p_firm_id uuid)
 execute _firm_user()
 execute _firm_user_link(p_user firm_users, p_society_id uuid)
 execute _fy_balances(p_sid text, p_as_of date)
@@ -3034,6 +3055,8 @@ execute firm_staff_list() authenticated
 execute firm_staff_reset_2fa(p_user_id uuid) authenticated
 execute firm_staff_set_access(p_user_id uuid, p_society_id uuid, p_on boolean) authenticated
 execute firm_staff_set_active(p_user_id uuid, p_on boolean) authenticated
+execute firm_terms_accept(p_version text) authenticated
+execute firm_terms_read() authenticated
 execute force_blank_society_user_password() anon,authenticated
 execute get_all_societies() authenticated
 execute get_current_society_id() anon,authenticated
@@ -3168,8 +3191,9 @@ function _firm_guard_table(p_table text) returns void security invoker set searc
 function _firm_in_setup(p_society_id text) returns boolean security definer set search_path="" volatility=s body_md5=810087d758cfa73878ae7a6867a1cf72
 function _firm_link_role(p_kind text, p_setup_until timestamp with time zone, p_society_id uuid) returns text security definer set search_path="" volatility=s body_md5=5b85b6e275cb7fc1a799e6bb16a6e3c6
 function _firm_note(p_owner firm_users, p_action text, p_target text, p_detail text) returns void security definer set search_path="" volatility=v body_md5=2a144b73626eb6f984b25563d55d3cb4
+function _firm_open_needs_terms() returns trigger security definer set search_path="" volatility=v body_md5=a81d8ab8c55c33e73622528f9e187aa4
 function _firm_open_society() returns text security definer set search_path="" volatility=s body_md5=456e0c02ba30f2ca180a156f0f4b1c08
-function _firm_owner() returns firm_users security definer set search_path="" volatility=s body_md5=aa5943e3e106aba7309f97df92a01d50
+function _firm_owner() returns firm_users security definer set search_path="" volatility=s body_md5=c9e1b087ff4b88c5a4012952eb14763a
 function _firm_pick(p jsonb, p_keys text[]) returns jsonb security invoker set search_path="" volatility=i body_md5=13358971c980239daf8c084293eb7ab4
 function _firm_record_consent() returns trigger security definer set search_path="" volatility=v body_md5=f8fb724118a811d84bcdeb79585b0a9c
 function _firm_refuse_delete() returns trigger security definer set search_path="" volatility=v body_md5=dadb45c4835f717ea092f502d38060ea
@@ -3178,12 +3202,14 @@ function _firm_refuse_opening() returns trigger security definer set search_path
 function _firm_refuse_view_only() returns trigger security definer set search_path="" volatility=v body_md5=43b7da924801500e2516bd22637303b2
 function _firm_send_invite(p_link_id uuid) returns void security definer set search_path="" volatility=v body_md5=c8ed880cb3e4af5f5ba628bf8c84c6a0
 function _firm_session_society(p_email text, p_session text) returns TABLE(society_id text, role text) security definer set search_path="" volatility=s body_md5=b4619d22cdb3295ca64eb6996f52cac5
+function _firm_signed_in() returns firm_users security definer set search_path="" volatility=s body_md5=80887da17758120d7cf886148a9866ce
 function _firm_society_admin() returns TABLE(society_id text, name text, email text) security definer set search_path="" volatility=s body_md5=c2d52818f2a444895ed2a8c701573743
 function _firm_staff_invite_by(p_token text) returns firm_staff_invites security definer set search_path="" volatility=s body_md5=e08cc49e14eecf90aef96556a4a69709
 function _firm_staff_limit() returns integer security invoker set search_path="" volatility=i body_md5=68c02e318f650f5efb78cbfa1c972995
 function _firm_staff_of(p_owner firm_users, p_user_id uuid) returns firm_users security definer set search_path="" volatility=s body_md5=370ec63589c1d230acb0d120e1ec79c0
 function _firm_staff_used(p_firm_id uuid) returns integer security definer set search_path="" volatility=s body_md5=b92f5bd720b2bfeace18c3e4ac817fb5
-function _firm_user() returns firm_users security definer set search_path="" volatility=s body_md5=28cd04c00d8da252a9cb6e4ffa7b8b20
+function _firm_terms_ok(p_firm_id uuid) returns boolean security definer set search_path="" volatility=s body_md5=fdfe32bd03e700086811e16745657ac3
+function _firm_user() returns firm_users security definer set search_path="" volatility=s body_md5=c62450afd956de32d81c61077dfc8712
 function _firm_user_link(p_user firm_users, p_society_id uuid) returns firm_society_links security definer set search_path="" volatility=v body_md5=9a6d19a97083df4cfd3ee8c277e68027
 function _fy_balances(p_sid text, p_as_of date) returns TABLE(account_id text, net bigint) security definer set search_path=public volatility=s body_md5=d12457e193eda26e9a96ada58fe6c148
 function _fy_close_post(p_sid text, p_no text, p_date date, p_narration text, p_ref text, p_legs jsonb, p_by text) returns text security definer set search_path=public volatility=v body_md5=328fa54a9cbd76e36f688dc78e8fe829
@@ -3319,6 +3345,8 @@ function firm_staff_list() returns jsonb security definer set search_path="" vol
 function firm_staff_reset_2fa(p_user_id uuid) returns jsonb security definer set search_path="" volatility=v body_md5=f41eee3e633a4e433ba72d6f3977d8e6
 function firm_staff_set_access(p_user_id uuid, p_society_id uuid, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=fa64bcf876f776094a590d4f3bb5adac
 function firm_staff_set_active(p_user_id uuid, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=85f8b6bbdd016ff6b2b0fba24ad9033c
+function firm_terms_accept(p_version text) returns jsonb security definer set search_path="" volatility=v body_md5=52ff7f1bcb1bc7d687c8671de03d7ba5
+function firm_terms_read() returns jsonb security definer set search_path="" volatility=s body_md5=5f024693d68d9e32f0fed6040509f102
 function force_blank_society_user_password() returns trigger security invoker set search_path="" volatility=v body_md5=41b690b3a30e4781a33885f3080774e4
 function get_all_societies() returns TABLE(id text, name text, registration_no text, society_type text, district text, state text, plan text, trial_ends_at date, plan_expires_at date, is_locked boolean, subscription_notes text, created_at timestamp with time zone) security definer set search_path=public, extensions volatility=v body_md5=fcc1bd45b4c1f11ab6e92f279861865c
 function get_current_society_id() returns text security definer set search_path="" volatility=s body_md5=77cab3056292a18d3817c698d2d2149a
@@ -3566,6 +3594,8 @@ grant firm_society_invites.service_role SELECT
 grant firm_society_links.service_role SELECT
 grant firm_staff_access.service_role SELECT
 grant firm_staff_invites.service_role SELECT
+grant firm_terms.service_role SELECT
+grant firm_terms_accepted.service_role SELECT
 grant firm_users.service_role SELECT
 grant firms.service_role SELECT
 grant godowns.anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3997,6 +4027,7 @@ index CREATE UNIQUE INDEX financial_years_one_closing ON public.financial_years 
 index CREATE UNIQUE INDEX financial_years_one_open ON public.financial_years USING btree (society_id) WHERE (status = 'open'::text)
 index CREATE UNIQUE INDEX firm_consent_texts_one_current ON public.firm_consent_texts USING btree (kind) WHERE is_current
 index CREATE UNIQUE INDEX firm_society_links_one_live ON public.firm_society_links USING btree (firm_id, society_id) WHERE (status = 'active'::text)
+index CREATE UNIQUE INDEX firm_terms_one_current ON public.firm_terms USING btree ((true)) WHERE is_current
 index CREATE UNIQUE INDEX housing_complaints_no_uniq ON public.housing_complaints USING btree (society_id, "complaintNo") WHERE ("isDeleted" = false)
 index CREATE UNIQUE INDEX housing_parking_slot_uniq ON public.housing_parking USING btree (society_id, "slotNo") WHERE ("isDeleted" = false)
 index CREATE UNIQUE INDEX ledger_events_aggregate_seq ON public.ledger_events USING btree (society_id, aggregate_type, aggregate_id, sequence)
@@ -4539,6 +4570,8 @@ table firm_society_invites rls=t force=f
 table firm_society_links rls=t force=f
 table firm_staff_access rls=t force=f
 table firm_staff_invites rls=t force=f
+table firm_terms rls=t force=f
+table firm_terms_accepted rls=t force=f
 table firm_users rls=t force=f
 table firms rls=t force=f
 table godowns rls=t force=f
@@ -4958,6 +4991,7 @@ trigger CREATE TRIGGER firm_no_soft_delete BEFORE UPDATE OF "isDeleted" ON publi
 trigger CREATE TRIGGER firm_no_soft_delete BEFORE UPDATE OF "isDeleted" ON public.work_orders FOR EACH ROW WHEN (((CURRENT_USER = 'authenticated'::name) AND COALESCE(new."isDeleted", false) AND (NOT COALESCE(old."isDeleted", false)))) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_soft_delete BEFORE UPDATE OF "isDeleted" ON public.worker_advances FOR EACH ROW WHEN (((CURRENT_USER = 'authenticated'::name) AND COALESCE(new."isDeleted", false) AND (NOT COALESCE(old."isDeleted", false)))) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_soft_delete BEFORE UPDATE OF "isDeleted" ON public.workers FOR EACH ROW WHEN (((CURRENT_USER = 'authenticated'::name) AND COALESCE(new."isDeleted", false) AND (NOT COALESCE(old."isDeleted", false)))) EXECUTE FUNCTION _firm_refuse_delete()
+trigger CREATE TRIGGER firm_open_needs_terms BEFORE INSERT OR UPDATE ON public.firm_active_society FOR EACH ROW EXECUTE FUNCTION _firm_open_needs_terms()
 trigger CREATE TRIGGER firm_record_consent AFTER INSERT OR UPDATE ON public.firm_society_links FOR EACH ROW EXECUTE FUNCTION _firm_record_consent()
 trigger CREATE TRIGGER firm_view_only BEFORE INSERT OR UPDATE ON public.audit_objections FOR EACH ROW WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_view_only()
 trigger CREATE TRIGGER member_id_blank_to_null BEFORE INSERT OR UPDATE ON public.loans FOR EACH ROW EXECUTE FUNCTION _member_id_blank_to_null()
