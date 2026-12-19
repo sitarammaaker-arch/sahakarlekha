@@ -33,7 +33,9 @@ const CONFIG = {
   // allowed if it appears here. Keep this list as small as possible.
   // /hub/:hubId — the compact menu's group pages (2026-10-10). Not a module: it renders only modules the engine already
   // made visible for this user (hubSections over useAllNavigation), so it opens nothing new.
-  UNIVERSAL_ROUTES: ['/hub/:hubId'],
+  // /firm-requests — the society's answers to a linked firm (migration 217): reached from the line at the top of the app,
+  // which shows only where a firm has asked something. The server decides who may read and answer.
+  UNIVERSAL_ROUTES: ['/hub/:hubId', '/firm-requests'],
 
   // Anti-false-positive sentinels: a known route that MUST appear in each dataset,
   // proving the import/parse actually produced data (not an empty/malformed result).

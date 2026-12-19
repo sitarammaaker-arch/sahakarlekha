@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 211, 212, 214, 216 · Firm Workspace phases 1 to 3 and the dashboard — static + pure checks that run in CI without a database.
-// The security proof itself needs one: scripts/db-harness/tests/h-211-firm-workspace.mjs, h-212-firm-links.mjs, h-214-firm-staff.mjs and h-216-firm-dashboard.mjs.
+// 211, 212, 214, 216, 217 · Firm Workspace phases 1 to 3, the dashboard, month closing and questions — static + pure checks that run in CI without a database.
+// The security proof itself needs one: scripts/db-harness/tests/h-211-firm-workspace.mjs, h-212-firm-links.mjs, h-214-firm-staff.mjs, h-216-firm-dashboard.mjs and h-217-firm-month-requests.mjs.
 // Run: node scripts/test-firm-workspace.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -135,7 +135,7 @@ const engine = buildComplianceCalendar(day, { hasEmployees: true, tan: true, gst
 ok('the same dates as the society\'s own calendar', all.length > 10 && all.map((d) => d.itemId + d.dueDate).join() === engine.map((d) => d.id + d.dueDate).join());
 ok('their ids are the ones the server accepts', all.every((d) => new RegExp(/!~ '(\^.*?\$)'/.exec(mk)[1]).test(d.itemId)));
 ok('late / soon / later', all.find((d) => d.itemId === 'gstr1-2026-11').state === 'late' && all.find((d) => d.itemId === 'gstr3b-2026-11').state === 'soon' && all.find((d) => d.itemId === 'tds-2026-12').state === 'up');
-ok('a date before the firm was linked is not its work, unless it is marked', (() => { const x = D.firmDues([soc({ linkedOn: '2026-12-15', filed: [{ item: 'tds-2026-11', by: 'X', on: '2026-12-05', undo: false }] })], day); return !x.some((d) => d.itemId === 'gstr1-2026-11') && x.some((d) => d.itemId === 'pf-2026-11') && x.find((d) => d.itemId === 'tds-2026-11').state === 'done'; })());
+ok('a date before the firm was linked is told apart, unless it is marked', (() => { const x = D.firmDues([soc({ linkedOn: '2026-12-15', filed: [{ item: 'tds-2026-11', by: 'X', on: '2026-12-05', undo: false }] })], day); return x.find((d) => d.itemId === 'gstr1-2026-11').before === true && x.find((d) => d.itemId === 'pf-2026-11').before === false && x.find((d) => d.itemId === 'tds-2026-11').before === false && x.find((d) => d.itemId === 'tds-2026-11').state === 'done'; })());
 ok('nothing applies: no dates; an old server: no dates and no crash', D.firmDues([soc({ tan: false, gstin: false, employees: false })], day).length === 0 && D.firmDues([{ ...soc(), linkedOn: undefined, filed: undefined }], day).length === 0);
 const rg = D.boardRange(all, day); ok('the board reaches back to the oldest open date', rg.from < all.filter((d) => d.state === 'late').map((d) => d.dueDate).sort()[0] && rg.to === '2027-01-21' && D.boardRange([], day).from === '2026-12-05' && rg.days === D.dayGap(rg.from, rg.to));
 ok('PF and ESI of one day make one group, named by its worst state', (() => { const g = D.byDay(D.firmDues([soc({ filed: [{ item: 'pf-2026-11', by: null, on: null, undo: false }] })], day)).find((x) => x.date === '2026-12-15'); return g.items.length === 2 && g.state === 'late'; })());
@@ -144,6 +144,24 @@ ok('idle: 15 days, or never', D.isIdle(soc({ lastEntry: '2026-12-04' }), day) &&
 const dash = read('src/components/firm/FirmDashboard.tsx');
 ok('a mark is shown only after the server said yes (RULE 1)', dash.indexOf('await markFiled(') > 0 && dash.indexOf('setList((p)') > dash.indexOf('if (r.ok === false)') && dash.indexOf('if (r.ok === false)') > dash.indexOf('await markFiled('));
 ok('the society sees who set the mark', /whoFiled\(it\.id\)/.test(read('src/pages/ComplianceCalendar.tsx')));
+
+// ── migration 217: closing a month, and asking the society ──
+const up7 = read('supabase/migrations/217_firm_month_and_requests.sql'), down7 = read('supabase/migrations/217_firm_month_and_requests_down.sql');
+const words7 = [...new Set([...sqlOnly(up7).matchAll(/'error', '(\w+)'/g)].map((m) => m[1]))].filter((w) => w !== 'bad_request');
+ok(`every refusal of 217 has its own sentence (${words7.length})`, words7.length >= 10 && words7.every((w) => LINKS.includes(`case '${w}'`)), words7.filter((w) => !LINKS.includes(`case '${w}'`)).join());
+const made7 = [...up7.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1]);
+ok('217 down gives back 216\'s summary and drops every new function and table', fn(down7, 'firm_society_overview') === fn(up6, 'firm_society_overview') && made7.filter((f) => f !== 'firm_society_overview').every((f) => down7.includes(`drop function if exists public.${f}(`)) && ['firm_requests', 'firm_month_marks'].every((t) => down7.includes(`drop table if exists public.${t};`)));
+for (const f of ['firm_month_view', 'firm_month_tick', 'firm_request_list', 'firm_request_add', 'firm_request_close']) ok(`${f}: a signed-in firm user, through the live link only`, /public\._firm_user\(\)/.test(fn(up7, f)) && /public\._firm_user_link\(u, p_society_id\)/.test(fn(up7, f)));
+ok('the society\'s side takes no society id from outside', !/society_request_\w+\([^)]*p_society/.test(up7) && ['society_request_list', 'society_request_answer'].every((f) => /public\.get_current_society_id\(\)/.test(fn(up7, f))));
+ok('a firm cannot answer for the society', /jwt_is_firm\(\) or v_sid is null or not public\.jwt_can_write\(\)/.test(fn(up7, 'society_request_answer')));
+ok('the month says a difference, never a balance', !/'(balance|total|debit|credit|amount)'/.test(fn(up7, 'firm_month_view').split('return jsonb_build_object(\'ok\', true')[1]));
+ok('it counts vouchers as the trial balance does (RULE 2)', /not in \('pending', 'rejected'\)/.test(fn(up7, 'firm_month_view')) && /approvalStatus !== 'rejected' && v\.approvalStatus !== 'pending'/.test(read('src/lib/countedVoucher.ts')));
+ok('photos of an answer use the bill copies\' key on both sides', /'freq-' \|\| x\.id/.test(up7) && /`freq-\$\{id\}`/.test(LINKS));
+ok('months: newest first, over the new year', D.recentMonths('2027-02-03', 4).join() === '2027-02,2027-01,2026-12,2026-11' && D.monthName('2026-11') === 'नवंबर 2026');
+ok('a month\'s own dates: those that fall due in the month after, marked or not', (() => { const m = D.monthDues(soc({ linkedOn: '2026-12-18', filed: [{ item: 'tds-2026-11', by: null, on: null, undo: false }] }), '2026-11', day); return m.map((d) => d.itemId).sort().join() === 'esi-2026-11,gstr1-2026-11,gstr3b-2026-11,pf-2026-11,tds-2026-11' && m.filter((d) => d.filed).length === 1; })());
+ok('six months back still has its dates', D.monthDues(soc(), '2026-07', day).length === 5);
+ok('the line at the top is for people of the society who can answer, not for a firm', /!!user && !user\.firm && can\('update'\)/.test(read('src/components/firm/FirmRequestBanner.tsx')) && /<FirmRequestBanner \/>/.test(read('src/components/layout/MainLayout.tsx')));
+ok('the headline does not claim what the page cannot know', /आपके जुड़ने के बाद कोई तारीख नहीं छूटी/.test(dash));
 
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');

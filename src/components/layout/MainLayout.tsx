@@ -9,6 +9,7 @@ import ModuleGlossaryBar from '@/components/glossary/ModuleGlossaryBar';
 import Breadcrumbs from './Breadcrumbs';
 import NextSteps from './NextSteps';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
+import { FirmRequestBanner } from '@/components/firm/FirmRequestBanner';
 import OfflineBanner from '@/components/OfflineBanner';
 import EmailVerifyBanner from '@/components/EmailVerifyBanner';
 import { useData } from '@/contexts/DataContext';
@@ -86,6 +87,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           <div className="print:hidden">
             <OfflineBanner />
             <SubscriptionBanner />
+            <FirmRequestBanner />
             <EmailVerifyBanner />
             <Breadcrumbs />
             <ModuleGlossaryBar />

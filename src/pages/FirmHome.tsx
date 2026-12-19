@@ -88,7 +88,7 @@ const FirmHome: React.FC = () => {
     setBusy(false);
   };
 
-  const open = async (s: SocietySummary) => {
+  const open = async (s: SocietySummary, to = '/dashboard') => {
     if (typeof view !== 'object') return;
     setBusy(true); setError('');
     const r = await openFirmSociety(s.societyId);
@@ -100,7 +100,7 @@ const FirmHome: React.FC = () => {
     }
     clearSocietyStorage(window.localStorage, window.sessionStorage);
     setAuthSession({ email: view.email, name: view.name, role: r.role, societyId: s.societyId, firm: { name: view.firmName, setup: r.setup } });
-    window.location.assign('/dashboard');   // a full load, on purpose
+    window.location.assign(to);   // a full load, on purpose
   };
 
   const codeInput = (
@@ -136,7 +136,7 @@ const FirmHome: React.FC = () => {
       <>
         <ConfirmHost />{/* this page is outside AppDataShell, which draws the dialogs of the rest of the app */}
         {error && <p role="alert" className="border-b border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">{error}</p>}
-        <FirmDashboard status={view} societies={societies} listError={listError} busy={busy} onOpen={(s) => void open(s)} onReload={() => void load()}
+        <FirmDashboard status={view} societies={societies} listError={listError} busy={busy} onOpen={(s, to) => void open(s, to)} onReload={() => void load()}
           onSignOut={() => void signOut()} startOnSafety={askRecovery} safety={safety} />
       </>
     );

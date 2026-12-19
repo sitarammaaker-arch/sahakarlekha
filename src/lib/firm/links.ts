@@ -52,6 +52,23 @@ export const acceptInvite = (token: string, name: string, password: string, keep
 export const readOverview = () => ask<{ societies: SocietySummary[] }>('firm_society_overview');
 /** 216: the society's own "filed" mark, set without opening the society. */
 export const markFiled = (societyId: string, itemId: string, on: boolean) => ask<{ already?: boolean }>('firm_mark_filed', { p_society_id: societyId, p_item_id: itemId, p_on: on });
+// 217: the month-closing checklist, and asking the society
+export type MonthItem = 'bills' | 'cash' | 'review' | 'done';
+export interface MonthView { month: string; pending: number; difference: number; banks: { name: string; ok: boolean }[]; marks: { item: MonthItem; by: string; at: string }[] }
+export interface FirmRequest {
+  id: string; body: string; askedBy: string; askedAt: string; status: 'open' | 'answered' | 'closed';
+  answer: string | null; answeredBy: string | null; answeredAt: string | null; files?: number; firm?: string;
+}
+export const readMonth = (societyId: string, month: string) => ask<MonthView>('firm_month_view', { p_society_id: societyId, p_month: month });
+export const tickMonth = (societyId: string, month: string, item: MonthItem, on: boolean) => ask<object>('firm_month_tick', { p_society_id: societyId, p_month: month, p_item: item, p_on: on });
+export const listRequests = (societyId: string) => ask<{ requests: FirmRequest[] }>('firm_request_list', { p_society_id: societyId });
+export const addRequest = (societyId: string, body: string) => ask<{ id: string }>('firm_request_add', { p_society_id: societyId, p_body: body });
+export const closeRequest = (societyId: string, id: string) => ask<object>('firm_request_close', { p_society_id: societyId, p_id: id });
+export const listSocietyRequests = () => ask<{ canAnswer: boolean; requests: FirmRequest[] }>('society_request_list');
+export const answerRequest = (id: string, answer: string) => ask<object>('society_request_answer', { p_id: id, p_answer: answer });
+/** The photos of an answer are ordinary bill copies kept under this "voucher" (migrations 207, 217). */
+export const requestFilesKey = (id: string): string => `freq-${id}`;
+
 export const listStaff = () => ask<StaffData>('firm_staff_list');
 export const inviteStaff = (name: string, email: string) => ask<object>('firm_staff_invite', { p_name: name, p_email: email });
 export const cancelStaffInvite = (id: string) => ask<object>('firm_staff_invite_cancel', { p_invite_id: id });
@@ -71,7 +88,7 @@ export const linkKindLabel = (k: LinkKind): string =>
 export const mailSoonText = (): string =>
   tr('ईमेल आम तौर पर एक-दो मिनट में पहुँचता है। 10 मिनट में न मिले तो Spam भी देखें।', 'The mail usually arrives in a minute or two. If it is not there in 10 minutes, check Spam too.');
 
-/** Every error word of migrations 212 and 214, in the reader's language. */
+/** Every error word of migrations 212 to 217, in the reader's language. */
 export function linkErrorText(error: string): string {
   switch (error) {
     case 'code_not_found': return tr('इस code की कोई firm नहीं मिली। Firm से code दोबारा पूछें।', 'No firm has this code. Please check it with the firm.');
@@ -98,6 +115,14 @@ export function linkErrorText(error: string): string {
     case 'mark_not_writer': return tr('निशान वही firm लगा सकती है जो इस समिति के खाते लिखती है।', 'Only a firm that writes this society\'s books can mark a date.');
     case 'mark_not_yours': return tr('आप सिर्फ़ अपना, आज लगाया निशान हटा सकते हैं। बाकी समिति का Admin अनुपालन कैलेंडर से हटा सकता है।', 'You can take back only a mark you made today. The society Admin can remove others in the compliance calendar.');
     case 'fy_locked': return tr('इस समिति का वित्तीय वर्ष audit के लिए बंद है, इसलिए निशान नहीं बदला जा सकता।', 'This society\'s financial year is locked for audit, so the mark cannot be changed.');
+    case 'month_not_ready': return tr('पहले ऊपर के तीनों काम पर निशान लगाएँ।', 'Tick the three points above first.');
+    case 'request_text': return tr('3 से 500 अक्षर में लिखें। Link या < > न लिखें।', 'Write 3 to 500 letters, without links or < >.');
+    case 'request_nobody': return tr('इस समिति में अभी कोई पदाधिकारी नहीं जुड़ा है, इसलिए जवाब देने वाला कोई नहीं है।', 'No office-bearer has joined this society yet, so nobody could answer.');
+    case 'request_limit': return tr('30 सवाल पहले से खुले हैं। पहले उनमें से कुछ निपटाएँ।', '30 questions are already open. Please settle some of them first.');
+    case 'request_gone': return tr('यह सवाल अब खुला नहीं है। सूची दोबारा देखें।', 'This question is no longer open. Please check the list again.');
+    case 'request_not_yours': return tr('जवाब सिर्फ़ समिति का वह user दे सकता है जिसे एंट्री की अनुमति है।', 'Only a user of the society who may make entries can answer.');
+    case 'answer_empty': return tr('जवाब लिखें या फ़ोटो जोड़ें।', 'Write an answer or add a photo.');
+    case 'answer_long': return tr('जवाब 1000 अक्षर से छोटा रखें।', 'Keep the answer under 1000 letters.');
     case 'nothing': case 'bad_link': return tr('यह link अब काम का नहीं है। 7 दिन पूरे हो गए, नया न्योता भेजा गया, या इसे इस्तेमाल कर लिया गया है। Firm से नया न्योता मँगाएँ, या login करें।', 'This link no longer works. Seven days have passed, a newer invitation was sent, or it was already used. Ask the firm for a new one, or sign in.');
     case 'password_short': return tr('पासवर्ड कम से कम 6 अक्षर का रखें।', 'The password must have at least 6 characters.');
     case 'choose_firm': return tr('चुनें कि firm को रखना है या नहीं।', 'Choose whether to keep the firm.');

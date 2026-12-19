@@ -2393,6 +2393,106 @@ export type Database = {
           },
         ]
       }
+      firm_month_marks: {
+        Row: {
+          at: string
+          by_email: string
+          by_name: string
+          item: string
+          link_id: string
+          month: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          by_email: string
+          by_name: string
+          item: string
+          link_id: string
+          month: string
+        }
+        Update: {
+          at?: string
+          by_email?: string
+          by_name?: string
+          item?: string
+          link_id?: string
+          month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_month_marks_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "firm_society_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      firm_requests: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          answered_by: string | null
+          asked_at: string
+          asked_by: string
+          asked_email: string
+          body: string
+          closed_at: string | null
+          closed_by: string | null
+          id: string
+          link_id: string
+          society_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          asked_at?: string
+          asked_by: string
+          asked_email: string
+          body: string
+          closed_at?: string | null
+          closed_by?: string | null
+          id?: string
+          link_id: string
+          society_id: string
+          status?: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          asked_at?: string
+          asked_by?: string
+          asked_email?: string
+          body?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          id?: string
+          link_id?: string
+          society_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_requests_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "firm_society_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "firm_requests_society_id_fkey"
+            columns: ["society_id"]
+            isOneToOne: false
+            referencedRelation: "societies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       firm_society_invites: {
         Row: {
           accepted_at: string | null
@@ -9185,6 +9285,38 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _firm_user_link: {
+        Args: {
+          p_society_id: string
+          p_user: Omit<
+            Database["public"]["Tables"]["firm_users"]["Row"],
+            Database["public"]["Tables"]["firm_users"]["ComputedFields"]
+          >
+        }
+        Returns: {
+          approved_at: string
+          approved_by: string | null
+          approved_email: string | null
+          consent_version: string | null
+          ended_at: string | null
+          ended_by: string | null
+          ended_email: string | null
+          ended_reason: string | null
+          firm_id: string
+          id: string
+          kind: string
+          route: string
+          setup_until: string | null
+          society_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "firm_society_links"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _fy_balances: {
         Args: { p_as_of: string; p_sid: string }
         Returns: {
@@ -9989,6 +10121,19 @@ export type Database = {
       firm_mfa_gen_recovery: { Args: { p_code: string }; Returns: string[] }
       firm_mfa_verify: { Args: { p_code: string }; Returns: boolean }
       firm_mfa_verify_recovery: { Args: { p_code: string }; Returns: boolean }
+      firm_month_tick: {
+        Args: {
+          p_item: string
+          p_month: string
+          p_on: boolean
+          p_society_id: string
+        }
+        Returns: Json
+      }
+      firm_month_view: {
+        Args: { p_month: string; p_society_id: string }
+        Returns: Json
+      }
       firm_my_desk: { Args: Record<PropertyKey, never>; Returns: Json }
       firm_my_societies: {
         Args: Record<PropertyKey, never>
@@ -10000,6 +10145,15 @@ export type Database = {
       }
       firm_my_status: { Args: Record<PropertyKey, never>; Returns: Json }
       firm_open_society: { Args: { p_society_id: string }; Returns: Json }
+      firm_request_add: {
+        Args: { p_body: string; p_society_id: string }
+        Returns: Json
+      }
+      firm_request_close: {
+        Args: { p_id: string; p_society_id: string }
+        Returns: Json
+      }
+      firm_request_list: { Args: { p_society_id: string }; Returns: Json }
       firm_society_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       firm_staff_invite: {
         Args: { p_email: string; p_name: string }
@@ -10399,6 +10553,11 @@ export type Database = {
         Returns: Json
       }
       society_invite_read: { Args: { p_token: string }; Returns: Json }
+      society_request_answer: {
+        Args: { p_answer: string; p_id: string }
+        Returns: Json
+      }
+      society_request_list: { Args: Record<PropertyKey, never>; Returns: Json }
       subscription_writable: { Args: { p_sid: string }; Returns: boolean }
       sync_account_opening_event: {
         Args: { p_account_id: string; p_target_minor?: number }

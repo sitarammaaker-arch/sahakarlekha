@@ -12,6 +12,8 @@ export interface SocietySummary {
   /** vouchers entered in each of the last six months, oldest first */
   months?: number[];
   filed?: FiledMark[];
+  // 217
+  asked?: number; answered?: number; doneMonth?: string | null;
 }
 /** `undo`: this login set it today and may take it back. */
 export interface FiledMark { item: string; by: string | null; on: string | null; undo: boolean }
