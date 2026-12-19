@@ -35,7 +35,7 @@ const STATUS_META: Record<ComplianceStatus, { hi: string; en: string; cls: strin
 
 const ComplianceCalendar: React.FC = () => {
   const { language } = useLanguage();
-  const { society, employees, getComplianceFiledIds, markComplianceFiled, unmarkComplianceFiled } = useData();
+  const { society, employees, getComplianceFiledIds, complianceFilings, markComplianceFiled, unmarkComplianceFiled } = useData();
   const { can } = useAuth();
   const hi = language === 'hi';
   // ECR-06 17-role: RBAC permission gate, not a hardcoded legacy list. `update` (not `create`)
@@ -56,6 +56,12 @@ const ComplianceCalendar: React.FC = () => {
       gstin: !!society.gstin?.trim(),
     }, { filedIds });
   }, [society.tan, society.gstin, employees, filedIds]);
+
+  // Who set the mark: a firm can set it too (migration 216), so the society should see the name.
+  const whoFiled = (id: string) => {
+    const f = complianceFilings.find(x => x.itemId === id);
+    return f?.filedBy ? <span className="mt-0.5 block text-xs text-muted-foreground">{f.filedBy}{f.filedAt ? `, ${fmtDate(f.filedAt)}` : ''}</span> : null;
+  };
 
   const overdue = items.filter(i => i.status === 'overdue').length;
   const dueSoon = items.filter(i => i.status === 'due-soon').length;
@@ -111,7 +117,7 @@ const ComplianceCalendar: React.FC = () => {
                     <TableCell className="text-sm text-muted-foreground">{it.period}</TableCell>
                     <TableCell className="text-sm">{fmtDate(it.dueDate)}</TableCell>
                     <TableCell className="text-right text-sm">{it.daysLeft < 0 ? `${-it.daysLeft} ${hi ? 'दिन पहले' : 'd ago'}` : `${it.daysLeft} ${hi ? 'दिन' : 'd'}`}</TableCell>
-                    <TableCell><Badge variant="outline" className={STATUS_META[it.status].cls}>{hi ? STATUS_META[it.status].hi : STATUS_META[it.status].en}</Badge></TableCell>
+                    <TableCell><Badge variant="outline" className={STATUS_META[it.status].cls}>{hi ? STATUS_META[it.status].hi : STATUS_META[it.status].en}</Badge>{it.status === 'filed' && whoFiled(it.id)}</TableCell>
                     {canEdit && (
                       <TableCell className="text-center">
                         {it.status === 'filed' ? (canUndo &&

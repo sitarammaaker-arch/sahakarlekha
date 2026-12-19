@@ -82,7 +82,7 @@ await inRollback(async (tx) => {
   ok('waiting for approval', a?.pending === 1, J(a)); ok('open objections: pending and partial', a?.objections === 2, J(a));
   ok('role and kind', a?.role === 'accountant' && r.societies.find((x) => x.societyId === B).role === 'auditor', J(r));
   ok('no entry at all comes first', r.societies?.[0]?.societyId === B && r.societies[0].lastEntry === null && r.societies[0].monthEntries === 0, J(r));
-  ok('nothing but counts, dates, name and plan', Object.keys(a ?? {}).sort().join() === 'kind,lastEntry,monthEntries,name,objections,pending,plan,planEnd,planStatus,role,societyId' && !/98765|गुप्त/.test(JSON.stringify(r)), Object.keys(a ?? {}).join());
+  ok('nothing but counts, dates, name and plan', Object.keys(a ?? {}).filter((k) => !['employees', 'filed', 'gstin', 'linkedOn', 'months', 'state', 'tan'].includes(k) /* 216 */).sort().join() === 'kind,lastEntry,monthEntries,name,objections,pending,plan,planEnd,planStatus,role,societyId' && !/98765|गुप्त/.test(JSON.stringify(r)), Object.keys(a ?? {}).join());
   await be(so, null); r = await call('public.firm_society_overview()'); ok('staff with no society: an empty list', r.societies?.length === 0, J(r));
   const refused = async (label, claims, want) => { await be(claims, null); const x = await call('public.firm_society_overview()'); ok(`${label}: refused`, want.test(x?.raised ?? ''), J(x)); };
   await refused("a society's Admin", admA, /firm_not_signed_in/);

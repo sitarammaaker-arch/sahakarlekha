@@ -209,6 +209,7 @@ interface DataContextType {
   markComplianceFiled: (itemId: string, note?: string) => void;
   unmarkComplianceFiled: (itemId: string) => void;
   getComplianceFiledIds: () => string[];
+  complianceFilings: ComplianceFiling[];
   assets: Asset[];
 
   /** opts.onSaved fires once the voucher is durably saved in the cloud (any save path); opts.onFailed once a
@@ -9127,7 +9128,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     godowns, activeGodownId, setActiveGodown, addGodown, updateGodown, deleteGodown,
     vouchers, members, accounts, society, loans, assets, auditObjections,
     depositAccounts, depositTransactions, addDepositAccount, postDepositTransaction, postDepositInterest, closeDepositAccount, getDepositTransactions,
-    markComplianceFiled, unmarkComplianceFiled, getComplianceFiledIds,
+    markComplianceFiled, unmarkComplianceFiled, getComplianceFiledIds, complianceFilings,
     stockItems, stockMovements, reconciledStockMovements, sales, purchases, employees, salaryRecords,
     suppliers, customers, kccLoans, societyCapabilities, societyActivities, setCapabilityHidden,
     procurementFarmers, procurementLots, procurementEvents, addFarmer, updateFarmer, addProcurementLot,
@@ -9166,7 +9167,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     godowns, activeGodownId, setActiveGodown, addGodown, updateGodown, deleteGodown,
     vouchers, members, accounts, society, loans, assets, auditObjections,
     depositAccounts, depositTransactions, addDepositAccount, postDepositTransaction, postDepositInterest, closeDepositAccount, getDepositTransactions,
-    markComplianceFiled, unmarkComplianceFiled, getComplianceFiledIds,
+    markComplianceFiled, unmarkComplianceFiled, getComplianceFiledIds, complianceFilings,
     stockItems, stockMovements, reconciledStockMovements, sales, purchases, employees, salaryRecords,
     suppliers, customers, kccLoans, societyCapabilities, societyActivities, setCapabilityHidden,
     procurementFarmers, procurementLots, procurementEvents, addFarmer, updateFarmer, addProcurementLot,

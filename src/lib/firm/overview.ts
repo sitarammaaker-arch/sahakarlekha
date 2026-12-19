@@ -7,7 +7,14 @@ export interface SocietySummary {
   societyId: string; name: string; kind: 'write' | 'audit'; role: 'accountant' | 'auditor' | 'viewer';
   lastEntry: string | null; monthEntries: number; pending: number; objections: number;
   plan: string | null; planStatus: SubStatus | null; planEnd: string | null;
+  // 216. Absent until that migration has run: the dashboard then shows the societies without due dates.
+  linkedOn?: string; state?: string | null; tan?: boolean; gstin?: boolean; employees?: boolean;
+  /** vouchers entered in each of the last six months, oldest first */
+  months?: number[];
+  filed?: FiledMark[];
 }
+/** `undo`: this login set it today and may take it back. */
+export interface FiledMark { item: string; by: string | null; on: string | null; undo: boolean }
 
 /** null = no plan row: nothing to say. Status by the same rule as the society's own screens (effectiveStatus). */
 export function planLine(plan: string | null, status: SubStatus | null, end: string | null, nowMs?: number): { text: string; warn: boolean } | null {

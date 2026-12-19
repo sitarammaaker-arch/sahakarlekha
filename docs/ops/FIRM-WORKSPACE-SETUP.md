@@ -18,6 +18,13 @@ Firm की पहुँच अब भी **बंद** है।
 3. **PR merge करें** और site के deploy होने तक रुकें।
 4. **`send-worker` deploy करें।** इसके बिना staff के न्योते का ईमेल नहीं जाएगा।
 
+## एक बार: नया dashboard चालू करना (migration 216)
+1. **Merge से पहले:** SQL Editor में `supabase/migrations/216_firm_dashboard.sql` पूरा चलाएँ। आख़िर में यह दिखना चाहिए: `overview_new true, firm_can_call true, anon_can_call false, migration 1`।
+2. Schema snapshot और DB types ताज़ा करें (यह Claude से करवाएँ)। ये उसी PR में जाते हैं।
+3. **PR merge करें।** कोई Edge Function deploy नहीं करना है।
+
+Firm किस समिति में कौन-सा निशान लगाती या हटाती है, वह `firm_log` में `filed` और `filed_undo` नाम से दर्ज होता है।
+
 चरण 1 में यही काम `211_firm_workspace.sql` और 9 Edge Functions से हुआ था (PR 972, 19-12-2026)।
 
 ## Pilot से पहले ज़रूरी
@@ -90,6 +97,7 @@ select at, action, kind, version, by_name, by_email, firm_name, reason from publ
 
 ## वापस लेना
 पहले सिर्फ़ `firm_access_set(false, ...)` से काम चलाएँ। पूरा वापस लेना हो तो इसी क्रम में:
-1. `supabase/migrations/214_firm_staff_and_overview_down.sql`: रुके न्योते और `firm_log` मिट जाते हैं। जुड़ चुके staff का login और समितियाँ बनी रहती हैं।
-2. `supabase/migrations/212_firm_links_and_invites_down.sql`: सहमति का रिकॉर्ड मिट जाता है, इसलिए पहले `firm_consents` की copy रखें। जिन समितियों को पदाधिकारी ने स्वीकार नहीं किया, उनसे firm हट जाती है।
-3. `supabase/migrations/211_firm_workspace_down.sql`: firm, उनके user और जुड़ाव भी मिट जाते हैं।
+1. `supabase/migrations/216_firm_dashboard_down.sql`: "भर दिया" के लगे निशान समिति के पास बने रहते हैं।
+2. `supabase/migrations/214_firm_staff_and_overview_down.sql`: रुके न्योते और `firm_log` मिट जाते हैं। जुड़ चुके staff का login और समितियाँ बनी रहती हैं।
+3. `supabase/migrations/212_firm_links_and_invites_down.sql`: सहमति का रिकॉर्ड मिट जाता है, इसलिए पहले `firm_consents` की copy रखें। जिन समितियों को पदाधिकारी ने स्वीकार नहीं किया, उनसे firm हट जाती है।
+4. `supabase/migrations/211_firm_workspace_down.sql`: firm, उनके user और जुड़ाव भी मिट जाते हैं।
