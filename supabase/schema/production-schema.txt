@@ -134,6 +134,7 @@ applied_migration 212
 applied_migration 213
 applied_migration 214
 applied_migration 215
+applied_migration 216
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -2537,7 +2538,7 @@ constraint firm_consent_texts.firm_consent_texts_kind_check CHECK ((kind = ANY (
 constraint firm_consent_texts.firm_consent_texts_pkey PRIMARY KEY (version, kind)
 constraint firm_consents.firm_consents_action_check CHECK ((action = ANY (ARRAY['setup'::text, 'granted'::text, 'declined'::text, 'ended'::text])))
 constraint firm_consents.firm_consents_pkey PRIMARY KEY (id)
-constraint firm_log.firm_log_action_check CHECK ((action = ANY (ARRAY['invite'::text, 'invite_cancel'::text, 'joined'::text, 'on'::text, 'off'::text, 'access_on'::text, 'access_off'::text, 'reset_2fa'::text])))
+constraint firm_log.firm_log_action_check CHECK ((action = ANY (ARRAY['invite'::text, 'invite_cancel'::text, 'joined'::text, 'on'::text, 'off'::text, 'access_on'::text, 'access_off'::text, 'reset_2fa'::text, 'filed'::text, 'filed_undo'::text])))
 constraint firm_log.firm_log_firm_id_fkey FOREIGN KEY (firm_id) REFERENCES firms(id) ON DELETE CASCADE
 constraint firm_log.firm_log_pkey PRIMARY KEY (id)
 constraint firm_society_invites.firm_society_invites_email_check CHECK ((email = lower(btrim(email))))
@@ -2979,6 +2980,7 @@ execute firm_admin_unlink(p_firm_code text, p_society_id text, p_by text, p_reas
 execute firm_close_society() authenticated
 execute firm_create_society(p_society_id uuid, p_society jsonb, p_settings jsonb, p_accounts jsonb, p_bearer_name text, p_bearer_email text) authenticated
 execute firm_invite_resend(p_society_id uuid, p_bearer_email text, p_bearer_name text) authenticated
+execute firm_mark_filed(p_society_id uuid, p_item_id text, p_on boolean) authenticated
 execute firm_mfa_enroll(p_secret text, p_code text) authenticated
 execute firm_mfa_gen_recovery(p_code text) authenticated
 execute firm_mfa_verify(p_code text) authenticated
@@ -3255,6 +3257,7 @@ function firm_admin_unlink(p_firm_code text, p_society_id text, p_by text, p_rea
 function firm_close_society() returns void security definer set search_path="" volatility=v body_md5=1c1e518d71ebcba3a82b473f6754859f
 function firm_create_society(p_society_id uuid, p_society jsonb, p_settings jsonb, p_accounts jsonb, p_bearer_name text, p_bearer_email text) returns jsonb security definer set search_path="" volatility=v body_md5=b18792bcf1554f780cb942670c8bc23c
 function firm_invite_resend(p_society_id uuid, p_bearer_email text, p_bearer_name text) returns jsonb security definer set search_path="" volatility=v body_md5=2d2a46b6a71373e805fd2145044765d2
+function firm_mark_filed(p_society_id uuid, p_item_id text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=fee087a70a7cd9d34deaeabf949d1cd0
 function firm_mfa_enroll(p_secret text, p_code text) returns boolean security definer set search_path=public, extensions volatility=v body_md5=af9a526540d706c886b10a101ced8cd3
 function firm_mfa_gen_recovery(p_code text) returns text[] security definer set search_path=public, extensions volatility=v body_md5=a1eb9f5b6b6bd90a7818736baf6c4f60
 function firm_mfa_verify(p_code text) returns boolean security definer set search_path=public, extensions volatility=v body_md5=a661109f93d329087ec6a34ebb663e1b
@@ -3263,7 +3266,7 @@ function firm_my_desk() returns jsonb security definer set search_path="" volati
 function firm_my_societies() returns TABLE(society_id text, society_name text, kind text) security definer set search_path="" volatility=s body_md5=ccf9cc66ae97287aef8682148e6c1717
 function firm_my_status() returns jsonb security definer set search_path="" volatility=s body_md5=1e0f4d743d1f09a484d30e954d53b95e
 function firm_open_society(p_society_id text) returns jsonb security definer set search_path="" volatility=v body_md5=da63ec6c9e20e634c594f435a45389ca
-function firm_society_overview() returns jsonb security definer set search_path="" volatility=s body_md5=4d1746128a9e0fe5c58671fd7bb49fc8
+function firm_society_overview() returns jsonb security definer set search_path="" volatility=s body_md5=b5733474a5e429d7ffe085a3e0ad91ca
 function firm_staff_invite(p_name text, p_email text) returns jsonb security definer set search_path="" volatility=v body_md5=b3120a6da2bf9efd5b2bdaaeeb34646b
 function firm_staff_invite_accept(p_token text, p_name text, p_password text) returns jsonb security definer set search_path="" volatility=v body_md5=c51ce3522673c9c1e30121119f9bc9a8
 function firm_staff_invite_cancel(p_invite_id uuid) returns jsonb security definer set search_path="" volatility=v body_md5=4d670f412ed49b7e5096a6224ecf4a40
