@@ -134,6 +134,8 @@ const completes = (c) => c.calls.filter((x) => x.name === 'complete_outbox').map
   let noTok = false; try { renderRow(ROW({ template_key: 'firm_society_invite', payload: {} })); } catch { noTok = true; } ok(noTok, 'firm invitation without a token is an error');
   const fs = renderRow(ROW({ template_key: 'firm_staff_invite', payload: { token: TOKEN, name: 'Asha', firm_name: 'A & B <Co>', by: '<i>Owner' } }), { appUrl: 'https://app.example' });
   ok(fs.html.includes(`https://app.example/firm-invite?token=${TOKEN}`) && fs.text.includes(`/firm-invite?token=${TOKEN}`) && fs.html.includes('A &amp; B &lt;Co&gt;') && !/<Co>|<i>/.test(fs.html), 'firm staff invitation → its link, names escaped');
+  const fo = renderRow(ROW({ template_key: 'firm_staff_invite', payload: { token: TOKEN, name: 'G', firm_name: 'A & B <Co>', by: 'x', owner: true } }), { appUrl: 'https://app.example' });
+  ok(fo.html.includes(`https://app.example/firm-invite?token=${TOKEN}`) && fo.subject.includes('मंज़ूर') && !/staff में जोड़ा/.test(fo.html) && !fo.html.includes('<Co>'), 'the owner of an approved firm gets their own words, escaped, with the same link');
   let noTok2 = false; try { renderRow(ROW({ template_key: 'firm_staff_invite', payload: {} })); } catch { noTok2 = true; } ok(noTok2, 'firm staff invitation without a token is an error');
   const inv2 = renderRow(ROW({ template_key: 'user_invite', payload: { name: 'Sita', role: 'storeKeeper', society_name: 'S', by: 'system' } }), { appUrl: 'https://app.example' });
   ok(inv2.html.includes('https://app.example/login') && !inv2.html.includes('verify-email'), 'invite to a verified address → login link, no token');

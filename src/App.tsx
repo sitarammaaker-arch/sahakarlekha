@@ -84,6 +84,7 @@ const CalculatorPage = lazyWithRetry(() => import("./pages/CalculatorPage"));
 const FirmHome = lazyWithRetry(() => import("./pages/FirmHome"));
 const SocietyInvite = lazyWithRetry(() => import("./pages/SocietyInvite"));
 const FirmInvite = lazyWithRetry(() => import("./pages/FirmInvite"));
+const FirmApply = lazyWithRetry(() => import("./pages/FirmApply"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
 const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
 const CashBook = lazyWithRetry(() => import("./pages/CashBook"));
@@ -240,6 +241,7 @@ const SuperAdminFeedback = lazyWithRetry(() => import("./pages/SuperAdminFeedbac
 const SuperAdminInvoices = lazyWithRetry(() => import("./pages/SuperAdminInvoices"));
 const SuperAdminEmails = lazyWithRetry(() => import("./pages/SuperAdminEmails"));
 const SuperAdminPartners = lazyWithRetry(() => import("./pages/SuperAdminPartners"));
+const SuperAdminFirms = lazyWithRetry(() => import("./pages/SuperAdminFirms"));
 const PartnerApply = lazyWithRetry(() => import("./pages/PartnerProgram").then((m) => ({ default: m.PartnerApply })));
 const PartnerStatus = lazyWithRetry(() => import("./pages/PartnerProgram").then((m) => ({ default: m.PartnerStatus })));
 const PartnerLogin = lazyWithRetry(() => import("./pages/PartnerPortal").then((m) => ({ default: m.PartnerLogin })));
@@ -310,6 +312,7 @@ const AppRoutes = () => {
       <Route path="/firm" element={<FirmHome />} />
       <Route path="/society-invite" element={<SocietyInvite />} />
       <Route path="/firm-invite" element={<FirmInvite />} />
+      <Route path="/firm-apply" element={<FirmApply />} />
       <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
@@ -518,6 +521,7 @@ const AppRoutes = () => {
       <Route path="/super-admin/feedback" element={<SuperAdminRoute><MainLayout><SuperAdminFeedback /></MainLayout></SuperAdminRoute>} />
       <Route path="/super-admin/invoices" element={<SuperAdminRoute><MainLayout><SuperAdminInvoices /></MainLayout></SuperAdminRoute>} />
       <Route path="/super-admin/emails" element={<SuperAdminRoute><MainLayout><SuperAdminEmails /></MainLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/firms" element={<SuperAdminRoute><MainLayout><SuperAdminFirms /></MainLayout></SuperAdminRoute>} />
       <Route path="/super-admin/partners" element={<SuperAdminRoute><MainLayout><SuperAdminPartners /></MainLayout></SuperAdminRoute>} />
 
       {/* Catch-all */}

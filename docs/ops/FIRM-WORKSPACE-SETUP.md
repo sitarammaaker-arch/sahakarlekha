@@ -56,6 +56,16 @@ Firm किस समिति में कौन-सा निशान लग
   पुराने रिकॉर्ड में पुराने शब्द ही रहेंगे।
 - Pilot की शर्तों में लिखें: **firm पदाधिकारी की जगह अपना ईमेल नहीं देगी।** Software इसे नहीं पकड़ सकता।
 
+## हर firm के लिए (migration 219 के बाद): SQL की ज़रूरत नहीं
+1. Firm खुद आवेदन करे: https://sahakarlekha.com/firm-apply (login पन्ने पर भी link है)।
+2. आप: Super Admin → **Firms** → "मंज़ूर करें"। Login का link उसके ईमेल पर अपने-आप जाता है।
+3. Firm की सुविधा बंद हो तो उसी पन्ने पर कारण लिखकर **"चालू करें"**। सब firm को रोकना हो तो वहीं "बंद करें", एक को रोकना हो तो "इस firm को रोकें"।
+4. समिति का trial firm की मंज़ूरी के दिन से 60 दिन तक अपने-आप बढ़ता है।
+
+एक बार: **`219_firm_applications.sql`** चलाएँ (दिखना चाहिए: `applications 0, admin_functions 5, anon_can_call_admin 0, triggers 3, migration 1`), PR merge करें, फिर **`send-worker` deploy करें** ताकि मालिक को सही शब्दों का ईमेल जाए।
+
+नीचे का पुराना SQL वाला तरीका सिर्फ़ तब, जब panel काम न करे।
+
 ## हर firm के लिए
 1. Supabase → Authentication → Users → **Add user**: firm के मालिक का ईमेल और एक अस्थायी password, "Auto Confirm User" चालू। यह ईमेल किसी समिति के login में नहीं होना चाहिए।
 2. Firm बनाएँ। जवाब में firm का code मिलेगा। मालिक को यह अपनी `/firm` स्क्रीन पर भी दिखेगा:
@@ -113,7 +123,7 @@ select at, action, kind, version, by_name, by_email, firm_name, reason from publ
 
 ## वापस लेना
 पहले सिर्फ़ `firm_access_set(false, ...)` से काम चलाएँ। पूरा वापस लेना हो तो इसी क्रम में:
-0. पहले `supabase/migrations/218_firm_terms_down.sql` (मंज़ूरी का रिकॉर्ड मिट जाता है, copy रखें), फिर `supabase/migrations/217_firm_month_and_requests_down.sql`: checklist के निशान, सवाल और जवाब मिट जाते हैं, इसलिए पहले `firm_requests` की copy रखें।
+0. पहले `supabase/migrations/219_firm_applications_down.sql`, फिर `supabase/migrations/218_firm_terms_down.sql` (मंज़ूरी का रिकॉर्ड मिट जाता है, copy रखें), फिर `supabase/migrations/217_firm_month_and_requests_down.sql`: checklist के निशान, सवाल और जवाब मिट जाते हैं, इसलिए पहले `firm_requests` की copy रखें।
 1. `supabase/migrations/216_firm_dashboard_down.sql`: "भर दिया" के लगे निशान समिति के पास बने रहते हैं।
 2. `supabase/migrations/214_firm_staff_and_overview_down.sql`: रुके न्योते और `firm_log` मिट जाते हैं। जुड़ चुके staff का login और समितियाँ बनी रहती हैं।
 3. `supabase/migrations/212_firm_links_and_invites_down.sql`: सहमति का रिकॉर्ड मिट जाता है, इसलिए पहले `firm_consents` की copy रखें। जिन समितियों को पदाधिकारी ने स्वीकार नहीं किया, उनसे firm हट जाती है।

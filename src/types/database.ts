@@ -2252,6 +2252,63 @@ export type Database = {
           },
         ]
       }
+      firm_applications: {
+        Row: {
+          at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          firm_id: string | null
+          firm_name: string
+          id: string
+          kind: string
+          owner_name: string
+          phone: string
+          place: string
+          societies: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email: string
+          firm_id?: string | null
+          firm_name: string
+          id?: string
+          kind: string
+          owner_name: string
+          phone: string
+          place: string
+          societies: number
+          status?: string
+        }
+        Update: {
+          at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          firm_id?: string | null
+          firm_name?: string
+          id?: string
+          kind?: string
+          owner_name?: string
+          phone?: string
+          place?: string
+          societies?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firm_applications_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       firm_code_tries: {
         Row: {
           at: string
@@ -2644,6 +2701,7 @@ export type Database = {
           firm_id: string
           id: string
           name: string
+          role: string
           token_hash: string | null
         }
         ComputedFields: never
@@ -2654,6 +2712,7 @@ export type Database = {
           firm_id: string
           id?: string
           name: string
+          role?: string
           token_hash?: string | null
         }
         Update: {
@@ -2663,6 +2722,7 @@ export type Database = {
           firm_id?: string
           id?: string
           name?: string
+          role?: string
           token_hash?: string | null
         }
         Relationships: [
@@ -9227,6 +9287,10 @@ export type Database = {
       }
       _firm_guard_table: { Args: { p_table: string }; Returns: undefined }
       _firm_in_setup: { Args: { p_society_id: string }; Returns: boolean }
+      _firm_invite_owner: {
+        Args: { p_email: string; p_firm_id: string; p_name: string }
+        Returns: undefined
+      }
       _firm_link_role: {
         Args: { p_kind: string; p_setup_until: string; p_society_id: string }
         Returns: string
@@ -9265,6 +9329,7 @@ export type Database = {
         }
       }
       _firm_pick: { Args: { p: Json; p_keys: string[] }; Returns: Json }
+      _firm_pilot_end: { Args: { p_society_id: string }; Returns: string }
       _firm_send_invite: { Args: { p_link_id: string }; Returns: undefined }
       _firm_session_society: {
         Args: { p_email: string; p_session: string }
@@ -9310,6 +9375,7 @@ export type Database = {
           firm_id: string
           id: string
           name: string
+          role: string
           token_hash: string | null
         }
         SetofOptions: {
@@ -9692,6 +9758,20 @@ export type Database = {
           p_status: string
         }
         Returns: undefined
+      }
+      admin_firm_board: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_firm_decide: {
+        Args: { p_approve: boolean; p_id: string }
+        Returns: Json
+      }
+      admin_firm_resend: { Args: { p_firm_id: string }; Returns: Json }
+      admin_firm_set_active: {
+        Args: { p_firm_id: string; p_on: boolean }
+        Returns: Json
+      }
+      admin_firm_switch: {
+        Args: { p_note: string; p_on: boolean }
+        Returns: Json
       }
       admin_list_invoices: {
         Args: { p_from: string; p_to: string }
@@ -10169,6 +10249,18 @@ export type Database = {
           p_society_id: string
         }
         Returns: string
+      }
+      firm_apply: {
+        Args: {
+          p_email: string
+          p_firm_name: string
+          p_kind: string
+          p_owner_name: string
+          p_phone: string
+          p_place: string
+          p_societies: number
+        }
+        Returns: Json
       }
       firm_close_society: {
         Args: Record<PropertyKey, never>

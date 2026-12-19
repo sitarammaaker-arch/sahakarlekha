@@ -441,7 +441,7 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
     title: 'How a firm handles many societies with one login',
     estTime: '5 min',
     tldr: 'In the firm login, "Today" shows the dates of all societies → press a society\'s name and "Open the society" → work → "Change society" at the top. The owner invites people with "Add staff" and decides who works in which society. This feature is still on trial with a few selected firms.',
-    prerequisites: ['A firm login, which SahakarLekha support creates for now', 'An app such as Google Authenticator on your phone, because 2FA is required'],
+    prerequisites: ['A firm account: apply with "Ask for a firm account" on the sign-in page; after approval the link comes by mail', 'An app such as Google Authenticator on your phone, because 2FA is required'],
     steps: [
       'Sign in with the firm email and enter the **6-digit code** from the app. The first time, scan the QR to set up 2FA, and write down the recovery codes and keep them safe. Then the owner reads the terms and presses **"I accept"**; no paper is needed.',
       'The **"Today"** page shows the TDS, GST, PF, ESI, income-tax and audit dates of all societies together. Red means over, orange means within 7 days. Below it are 6 months of vouchers, waiting approvals and open objections of each society.',

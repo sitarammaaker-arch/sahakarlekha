@@ -422,6 +422,10 @@ const Login: React.FC = () => {
             {language === 'hi' ? 'यहाँ पंजीकरण करें' : 'Register here'}
           </Link>
         </p>
+        <p className="mt-2 text-sm text-center">
+          {language === 'hi' ? 'CA, accountant या advocate हैं?' : 'A CA, accountant or advocate?'}{' '}
+          <Link to="/firm-apply" className="text-primary font-medium hover:underline">{language === 'hi' ? 'Firm का खाता माँगें' : 'Ask for a firm account'}</Link>
+        </p>
 
         {/* Someone who landed here without an account: show them the product and a way to ask. */}
         <p className="mt-3 text-sm text-center text-muted-foreground flex flex-wrap items-center justify-center gap-x-4 gap-y-1">

@@ -29,7 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
   Building2, Shield, Users, CreditCard, RefreshCw, Lock, Unlock,
-  AlertTriangle, CheckCircle2, Clock, Search, Edit2, BarChart3, Inbox, FileText, Mail, Handshake,
+  AlertTriangle, CheckCircle2, Clock, Search, Edit2, BarChart3, Inbox, FileText, Mail, Briefcase, Handshake,
 } from 'lucide-react';
 import { MfaSetupDialog } from '@/components/security/MfaSetupDialog';
 
@@ -298,6 +298,11 @@ const SuperAdminDashboard: React.FC = () => {
           <Link to="/super-admin/emails">
             <Button variant="outline" size="sm" className="gap-2">
               <Mail className="h-3.5 w-3.5" /> Emails
+            </Button>
+          </Link>
+          <Link to="/super-admin/firms">
+            <Button variant="outline" size="sm" className="gap-2">
+              <Briefcase className="h-3.5 w-3.5" /> Firms
             </Button>
           </Link>
           <Link to="/super-admin/partners">
