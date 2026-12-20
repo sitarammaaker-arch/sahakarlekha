@@ -138,6 +138,7 @@ applied_migration 216
 applied_migration 217
 applied_migration 218
 applied_migration 219
+applied_migration 220
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -2916,6 +2917,7 @@ execute _bill_voucher_amount_guard()
 execute _bill_voucher_counts(v vouchers)
 execute _cancel_voucher_core(p_sid text, p_id text, p_reason text, p_deleted_by text)
 execute _change_log_row()
+execute _firm_application_mail()
 execute _firm_bearer_email_ok(p_email text)
 execute _firm_by_code(p_code text, p_email text, OUT o_firm_id uuid, OUT o_error text)
 execute _firm_end_sessions(p_user firm_users)
@@ -3216,6 +3218,7 @@ function _bill_voucher_amount_guard() returns trigger security definer set searc
 function _bill_voucher_counts(v vouchers) returns boolean security invoker set search_path="" volatility=i body_md5=baa0dcba96b8bfedca098ff65ab3fd17
 function _cancel_voucher_core(p_sid text, p_id text, p_reason text, p_deleted_by text) returns jsonb security definer set search_path="" volatility=v body_md5=822d402e11c1a1a48a592aeed790bd22
 function _change_log_row() returns trigger security definer set search_path="" volatility=v body_md5=d1db304ab07ad0fe1127a9df871137ed
+function _firm_application_mail() returns trigger security definer set search_path="" volatility=v body_md5=d799b7950c9ec0cd3f7ed17d2760ad95
 function _firm_bearer_email_ok(p_email text) returns boolean security definer set search_path="" volatility=s body_md5=49d966065e9bb727d4d92980f107359f
 function _firm_by_code(p_code text, p_email text, OUT o_firm_id uuid, OUT o_error text) returns record security definer set search_path="" volatility=v body_md5=2062b870511f0fb9bc0ab98f4b3ec515
 function _firm_end_sessions(p_user firm_users) returns void security definer set search_path="" volatility=v body_md5=5719322c63dd429456e9e4c096005cc5
@@ -3341,7 +3344,7 @@ function base32_decode(p_in text) returns bytea security invoker volatility=i bo
 function cancel_stock_document(p_kind text, p_id text, p_reason text, p_by text) returns jsonb security definer set search_path="" volatility=v body_md5=76e9263a36c592a383a09d46a4182d87
 function cancel_voucher(p_id text, p_reason text, p_deleted_by text) returns jsonb security definer set search_path="" volatility=v body_md5=fff093936821d9bb3b232ed3be827d1d
 function claim_email_health_alert(p_site jsonb) returns jsonb security definer set search_path=public volatility=v body_md5=473e71e0104e510043f432ba78e47595
-function claim_outbox(p_limit integer, p_daily_cap integer) returns SETOF notification_outbox security definer set search_path=public volatility=v body_md5=c64d80b9c8a7cce0ea9dcf4ff01dc93c
+function claim_outbox(p_limit integer, p_daily_cap integer) returns SETOF notification_outbox security definer set search_path=public volatility=v body_md5=5f59820deecc1778f67c43c96fc5a140
 function close_financial_year(p_fy_label text, p_authority text, p_closing_stock_minor bigint) returns jsonb security definer set search_path=public volatility=v body_md5=cc5bcd423467c98deb9ae1e304f778a0
 function complete_outbox(p_id uuid, p_ok boolean, p_provider_id text, p_error text, p_retryable boolean) returns text security definer set search_path=public volatility=v body_md5=a2410b72050f33159e453564b9a82806
 function compliance_reminder_targets() returns TABLE(society_id text, society_name text, state text, tan boolean, gstin boolean, has_employees boolean, filed_ids text[]) security definer set search_path=public volatility=s body_md5=8e5302f6346073ca367123d781c6f2a6
@@ -4849,6 +4852,7 @@ trigger CREATE TRIGGER change_log_row AFTER INSERT OR DELETE OR UPDATE ON public
 trigger CREATE TRIGGER change_log_row AFTER INSERT OR DELETE OR UPDATE ON public.work_orders FOR EACH ROW WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _change_log_row()
 trigger CREATE TRIGGER change_log_row AFTER INSERT OR DELETE OR UPDATE ON public.worker_advances FOR EACH ROW WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _change_log_row()
 trigger CREATE TRIGGER change_log_row AFTER INSERT OR DELETE OR UPDATE ON public.workers FOR EACH ROW WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _change_log_row()
+trigger CREATE TRIGGER firm_application_mail AFTER INSERT ON public.firm_applications FOR EACH ROW WHEN ((new.status = 'new'::text)) EXECUTE FUNCTION _firm_application_mail()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public._member_ref_backup FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.account_reclass_log FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.account_roles FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
