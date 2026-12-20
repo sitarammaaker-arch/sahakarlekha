@@ -140,6 +140,7 @@ applied_migration 218
 applied_migration 219
 applied_migration 220
 applied_migration 221
+applied_migration 222
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -1409,6 +1410,18 @@ column orders.set_period_end timestamp with time zone
 column orders.society_id text not null
 column orders.status text not null default 'created'::text
 column orders.updated_at timestamp with time zone not null default now()
+column owner_followups.at timestamp with time zone not null default now()
+column owner_followups.by_email text not null
+column owner_followups.id uuid not null default gen_random_uuid()
+column owner_followups.next_on date not null
+column owner_followups.note text
+column owner_followups.reason text not null
+column owner_followups.result text not null
+column owner_followups.society_id text not null
+column owner_society_marks.at timestamp with time zone not null default now()
+column owner_society_marks.by_email text not null
+column owner_society_marks.is_demo boolean not null
+column owner_society_marks.society_id text not null
 column p7_entries.consumerProductSales numeric default 0
 column p7_entries.createdAt timestamp with time zone default now()
 column p7_entries.fyStartDate text
@@ -2717,6 +2730,11 @@ constraint orders.orders_buyer_state_code_check CHECK (((buyer_state_code IS NUL
 constraint orders.orders_kind_check CHECK ((kind = ANY (ARRAY['new'::text, 'renew'::text, 'upgrade'::text])))
 constraint orders.orders_pkey PRIMARY KEY (id)
 constraint orders.orders_status_check CHECK ((status = ANY (ARRAY['created'::text, 'paid'::text, 'failed'::text])))
+constraint owner_followups.owner_followups_note_check CHECK ((length(note) <= 300))
+constraint owner_followups.owner_followups_pkey PRIMARY KEY (id)
+constraint owner_followups.owner_followups_reason_check CHECK ((reason ~ '^[a-z_]{2,20}$'::text))
+constraint owner_followups.owner_followups_result_check CHECK ((result = ANY (ARRAY['started'::text, 'later'::text, 'no_answer'::text, 'not_interested'::text])))
+constraint owner_society_marks.owner_society_marks_pkey PRIMARY KEY (society_id)
 constraint p7_entries.p7_entries_pkey PRIMARY KEY (id)
 constraint partner_clawbacks.partner_clawbacks_amount_paise_check CHECK ((amount_paise > 0))
 constraint partner_clawbacks.partner_clawbacks_commission_id_fkey FOREIGN KEY (commission_id) REFERENCES partner_commissions(id)
@@ -3007,6 +3025,10 @@ execute admin_firm_switch(p_on boolean, p_note text) authenticated
 execute admin_list_invoices(p_from date, p_to date) authenticated
 execute admin_list_pending_invoices() authenticated
 execute admin_list_subscriptions() authenticated
+execute admin_owner_board() authenticated
+execute admin_owner_called(p_society_id text, p_reason text, p_result text, p_note text) authenticated
+execute admin_owner_counts() authenticated
+execute admin_owner_demo(p_society_id text, p_on boolean) authenticated
 execute admin_partner_decide(p_id uuid, p_status text, p_note text) authenticated
 execute admin_partner_payment_details_get(p_partner_id uuid) authenticated
 execute admin_partner_payment_details_set(p_partner_id uuid, p_pan text, p_pan_name text, p_account_name text, p_account_no text, p_ifsc text, p_upi_id text, p_gstin text) authenticated
@@ -3310,6 +3332,10 @@ function admin_firm_switch(p_on boolean, p_note text) returns jsonb security def
 function admin_list_invoices(p_from date, p_to date) returns SETOF invoices security definer set search_path=public, extensions volatility=s body_md5=f3250673b874be0e359393ed5226bd82
 function admin_list_pending_invoices() returns TABLE(order_id text, society_id text, society_name text, plan text, kind text, amount integer, paid_at timestamp with time zone, invoice_error text, invoice_tried_at timestamp with time zone, is_test boolean) security definer set search_path=public, extensions volatility=s body_md5=b654856efdbf021a4c1512eb24267fc1
 function admin_list_subscriptions() returns SETOF subscriptions security definer set search_path=public, extensions volatility=s body_md5=3e9be0c7afb42dd4e339add493a99514
+function admin_owner_board() returns jsonb security definer set search_path="" volatility=s body_md5=ef78494d137daa7c58cf10c76c52d685
+function admin_owner_called(p_society_id text, p_reason text, p_result text, p_note text) returns jsonb security definer set search_path="" volatility=v body_md5=77fd06149e034e273d59319dbca076a0
+function admin_owner_counts() returns jsonb security definer set search_path="" volatility=s body_md5=503792ecfcb28ac7c8be5042cc449974
+function admin_owner_demo(p_society_id text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=3ec4e898288257deec070ab2efd577ed
 function admin_partner_decide(p_id uuid, p_status text, p_note text) returns jsonb security definer set search_path=public, extensions volatility=v body_md5=3928319ebbb98150e8ba8676004905bb
 function admin_partner_payment_details_get(p_partner_id uuid) returns jsonb security definer set search_path=public, extensions volatility=s body_md5=685dc56e69450a73473d868fb1ddd0bb
 function admin_partner_payment_details_set(p_partner_id uuid, p_pan text, p_pan_name text, p_account_name text, p_account_no text, p_ifsc text, p_upi_id text, p_gstin text) returns jsonb security definer set search_path=public, extensions volatility=v body_md5=6f9118f1a1a26d5d82a582d2b390ce60
@@ -3755,6 +3781,8 @@ grant notification_outbox.service_role DELETE,INSERT,REFERENCES,SELECT,TRIGGER,T
 grant orders.anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant orders.authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant orders.service_role DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant owner_followups.service_role SELECT
+grant owner_society_marks.service_role SELECT
 grant p7_entries.anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant p7_entries.authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant p7_entries.service_role DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -4062,6 +4090,7 @@ index CREATE INDEX idx_vouchers_member ON public.vouchers USING btree ("memberId
 index CREATE INDEX ledger_events_scope ON public.ledger_events USING btree (society_id, aggregate_type, aggregate_id, sequence)
 index CREATE INDEX loan_interest_accruals_loan_idx ON public.loan_interest_accruals USING btree (society_id, "loanId")
 index CREATE INDEX members_jurisdiction_idx ON public.members USING btree (society_id, jurisdiction)
+index CREATE INDEX owner_followups_society_idx ON public.owner_followups USING btree (society_id, at DESC)
 index CREATE INDEX signup_attempts_at ON public.signup_attempts USING btree (at)
 index CREATE INDEX signup_attempts_email ON public.signup_attempts USING btree (email_hash, at)
 index CREATE INDEX signup_attempts_ip ON public.signup_attempts USING btree (ip_hash, at)
@@ -4665,6 +4694,8 @@ table milk_entries rls=t force=f
 table muster_entries rls=t force=f
 table notification_outbox rls=t force=f
 table orders rls=t force=f
+table owner_followups rls=t force=f
+table owner_society_marks rls=t force=f
 table p7_entries rls=t force=f
 table partner_clawbacks rls=t force=f
 table partner_commission_rules rls=t force=f
@@ -4927,6 +4958,8 @@ trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.milk_entries FOR E
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.muster_entries FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.notification_outbox FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.orders FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
+trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.owner_followups FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
+trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.owner_society_marks FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.p7_entries FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.partner_commissions FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()
 trigger CREATE TRIGGER firm_no_delete BEFORE DELETE ON public.party_identity FOR EACH STATEMENT WHEN ((CURRENT_USER = 'authenticated'::name)) EXECUTE FUNCTION _firm_refuse_delete()

@@ -4962,6 +4962,62 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_followups: {
+        Row: {
+          at: string
+          by_email: string
+          id: string
+          next_on: string
+          note: string | null
+          reason: string
+          result: string
+          society_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          by_email: string
+          id?: string
+          next_on: string
+          note?: string | null
+          reason: string
+          result: string
+          society_id: string
+        }
+        Update: {
+          at?: string
+          by_email?: string
+          id?: string
+          next_on?: string
+          note?: string | null
+          reason?: string
+          result?: string
+          society_id?: string
+        }
+        Relationships: []
+      }
+      owner_society_marks: {
+        Row: {
+          at: string
+          by_email: string
+          is_demo: boolean
+          society_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          by_email: string
+          is_demo: boolean
+          society_id: string
+        }
+        Update: {
+          at?: string
+          by_email?: string
+          is_demo?: boolean
+          society_id?: string
+        }
+        Relationships: []
+      }
       p7_entries: {
         Row: {
           consumerProductSales: number | null
@@ -9860,6 +9916,21 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      admin_owner_board: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_owner_called: {
+        Args: {
+          p_note?: string
+          p_reason: string
+          p_result: string
+          p_society_id: string
+        }
+        Returns: Json
+      }
+      admin_owner_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_owner_demo: {
+        Args: { p_on: boolean; p_society_id: string }
+        Returns: Json
       }
       admin_partner_decide: {
         Args: { p_id: string; p_note: string; p_status: string }

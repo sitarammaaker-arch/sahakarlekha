@@ -63,6 +63,8 @@ const KNOWN_EXCLUSIONS = Object.freeze({
   firm_terms: 'the wording of the terms (218), the same for every firm; not a society\'s records',
   firm_terms_accepted: 'who accepted the terms for a firm, when and in which words (218): evidence. A restore must not be able to rewrite it',
   firm_applications: 'firms asking for an account (219): contact details of firms, kept by the platform; not a society\'s records',
+  owner_society_marks: 'which societies are demos (222): the platform owner\'s own note, not a society\'s records',
+  owner_followups: 'the platform owner\'s notes of calls to societies (222): not a society\'s records, and not for its backup',
   firm_code_tries: 'wrong firm codes typed in the last day (212); a counter, not records',
 });
 

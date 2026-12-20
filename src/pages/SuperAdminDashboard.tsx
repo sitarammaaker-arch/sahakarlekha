@@ -1,13 +1,13 @@
 /**
- * Super Admin Dashboard — Platform Owner View
+ * /super-admin/societies and /super-admin/errors — all societies with their plans, and the error log. The owner's first page is
+ * OwnerBusiness (222); the menu is OwnerLayout's.
  * Accessible only to emails listed in platform_admins table.
  * Shows all registered societies + subscription management.
  */
 import React, { useEffect, useState, useCallback } from 'react';
 import { asDbArgs, dbRowAs } from '@/lib/dbRow';
-import { Link } from '@/components/LocalLink';
 import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/contexts/AuthContext';
+import { markDemo, ownerErrorText, readOwnerBoard } from '@/lib/owner/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
   Building2, Shield, Users, CreditCard, RefreshCw, Lock, Unlock,
-  AlertTriangle, CheckCircle2, Clock, Search, Edit2, BarChart3, Inbox, FileText, Mail, Briefcase, Handshake,
+  AlertTriangle, CheckCircle2, Clock, Search, Edit2, BarChart3,
 } from 'lucide-react';
 import { MfaSetupDialog } from '@/components/security/MfaSetupDialog';
 
@@ -93,8 +93,7 @@ function fmtDate(d: string | null) {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-const SuperAdminDashboard: React.FC = () => {
-  const { user } = useAuth();
+const SuperAdminDashboard: React.FC<{ errorsOnly?: boolean }> = ({ errorsOnly = false }) => {
   const { toast } = useToast();
   const { language } = useLanguage();
 
@@ -172,10 +171,9 @@ const SuperAdminDashboard: React.FC = () => {
     }
   }, [toast]);
 
-  useEffect(() => { loadSocieties(); }, [loadSocieties]);
+  useEffect(() => { if (!errorsOnly) loadSocieties(); }, [loadSocieties, errorsOnly]);
 
-  // Lazy-loaded when the Errors tab is first opened (or via its Refresh button), so an ordinary
-  // dashboard visit doesn't hit the error_log RPC. Gated server-side by is_platform_admin().
+  // The error log is read only on /super-admin/errors. Gated server-side by is_platform_admin().
   const loadErrors = useCallback(async () => {
     setErrorsLoading(true);
     try {
@@ -191,7 +189,24 @@ const SuperAdminDashboard: React.FC = () => {
     }
   }, [toast]);
 
-  // ── Stats ──────────────────────────────────────────────────────────────────
+  useEffect(() => { if (errorsOnly) void loadErrors(); }, [errorsOnly, loadErrors]);
+
+  // ── Demo mark (222): a demo society is out of every figure of the business page ──
+  const [demo, setDemo] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!errorsOnly) void readOwnerBoard().then((r) => { if (r.ok) setDemo(Object.fromEntries(r.societies.map((s) => [s.id, s.demo]))); });
+  }, [errorsOnly]);
+  const toggleDemo = async (s: Society) => {
+    const on = !demo[s.society_id];
+    setDemo((d) => ({ ...d, [s.society_id]: on }));
+    const r = await markDemo(s.society_id, on);
+    if (r.ok === false) {
+      setDemo((d) => ({ ...d, [s.society_id]: !on }));
+      toast({ title: language === 'hi' ? 'निशान नहीं बदला' : 'Not changed', description: ownerErrorText(r.error, (hi, en) => (language === 'hi' ? hi : en)), variant: 'destructive', duration: 10000 });
+    }
+  };
+
+  // ── Stats ──
   const stats = {
     total:   societies.length,
     active:  societies.filter(s => subMap[s.society_id]?.status === 'active').length,
@@ -279,41 +294,14 @@ const SuperAdminDashboard: React.FC = () => {
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            Super Admin Dashboard
-            <Badge className="bg-purple-100 text-purple-800 text-xs">Platform Owner</Badge>
+            {errorsOnly ? 'Error' : language === 'hi' ? 'समितियाँ' : 'Societies'}
           </h1>
-          <p className="text-sm text-gray-500">Logged in as {user?.email}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <Link to="/super-admin/feedback">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Inbox className="h-3.5 w-3.5" /> Feedback Inbox
-            </Button>
-          </Link>
-          <Link to="/super-admin/invoices">
-            <Button variant="outline" size="sm" className="gap-2">
-              <FileText className="h-3.5 w-3.5" /> Invoices
-            </Button>
-          </Link>
-          <Link to="/super-admin/emails">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Mail className="h-3.5 w-3.5" /> Emails
-            </Button>
-          </Link>
-          <Link to="/super-admin/firms">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Briefcase className="h-3.5 w-3.5" /> Firms
-            </Button>
-          </Link>
-          <Link to="/super-admin/partners">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Handshake className="h-3.5 w-3.5" /> Partners
-            </Button>
-          </Link>
           <Button variant={mfaEnrolled ? 'outline' : 'default'} size="sm" className="gap-2" onClick={() => setMfaOpen(true)}>
             <Shield className="h-3.5 w-3.5" /> {mfaEnrolled ? '2FA ✓' : (language === 'hi' ? '2FA सेट करें' : 'Set up 2FA')}
           </Button>
-          <Button variant="outline" size="sm" onClick={loadSocieties} className="gap-2">
+          <Button variant="outline" size="sm" onClick={errorsOnly ? loadErrors : loadSocieties} className="gap-2">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>
         </div>
@@ -326,7 +314,7 @@ const SuperAdminDashboard: React.FC = () => {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {!errorsOnly && <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
           { label: 'Total',   value: stats.total,   icon: Building2,     color: 'text-gray-700'   },
           { label: 'Active',  value: stats.active,  icon: CheckCircle2,  color: 'text-green-700'  },
@@ -344,10 +332,10 @@ const SuperAdminDashboard: React.FC = () => {
             </CardContent>
           </Card>
         ))}
-      </div>
+      </div>}
 
-      <Tabs defaultValue="societies" onValueChange={(v) => { if (v === 'errors' && !errorsLoaded) loadErrors(); }}>
-        <TabsList className="w-full justify-start overflow-x-auto">
+      <Tabs defaultValue={errorsOnly ? 'errors' : 'societies'}>
+        {!errorsOnly && <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="societies" className="gap-2">
             <Building2 className="h-4 w-4" /> All Societies
           </TabsTrigger>
@@ -357,10 +345,7 @@ const SuperAdminDashboard: React.FC = () => {
           <TabsTrigger value="stats" className="gap-2">
             <BarChart3 className="h-4 w-4" /> Stats
           </TabsTrigger>
-          <TabsTrigger value="errors" className="gap-2">
-            <AlertTriangle className="h-4 w-4" /> Errors
-          </TabsTrigger>
-        </TabsList>
+        </TabsList>}
 
         {/* ── Societies Tab ─────────────────────────────────────────────── */}
         <TabsContent value="societies" className="mt-4 space-y-3">
@@ -401,6 +386,7 @@ const SuperAdminDashboard: React.FC = () => {
                       <TableHead>Plan</TableHead>
                       <TableHead>Expiry</TableHead>
                       <TableHead>Locked</TableHead>
+                      <TableHead>Demo</TableHead>
                       <TableHead>Joined</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
@@ -408,13 +394,13 @@ const SuperAdminDashboard: React.FC = () => {
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center py-8 text-gray-400">
+                        <TableCell colSpan={11} className="text-center py-8 text-gray-400">
                           Loading…
                         </TableCell>
                       </TableRow>
                     ) : filtered.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center py-8 text-gray-400">
+                        <TableCell colSpan={11} className="text-center py-8 text-gray-400">
                           No societies found
                         </TableCell>
                       </TableRow>
@@ -452,6 +438,7 @@ const SuperAdminDashboard: React.FC = () => {
                             className={s.is_locked ? 'data-[state=checked]:bg-red-600' : ''}
                           />
                         </TableCell>
+                        <TableCell><Switch checked={!!demo[s.society_id]} aria-label={`Demo: ${s.name}`} onCheckedChange={() => void toggleDemo(s)} /></TableCell>
                         <TableCell className="text-xs text-gray-400">{fmtDate(s.created_at)}</TableCell>
                         <TableCell>
                           <Button size="sm" variant="ghost" onClick={() => openEdit(s)} className="h-7 px-2">

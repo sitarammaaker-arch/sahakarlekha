@@ -83,7 +83,7 @@ const NOT_EXPORTED = {
   partner_detail_requests: 'platform', partner_login_codes: 'platform', partner_payment_details: 'platform',
   partner_payout_items: 'platform', partner_payouts: 'platform', partner_sessions: 'platform', partner_tds_rules: 'platform',
   referral_attributions: 'platform', referral_attribution_events: 'platform', leads: 'platform', feedback: 'platform',
-  blog_post_views: 'platform', catalog_versions: 'platform', email_preferences: 'platform', email_suppression: 'platform',
+  owner_society_marks: 'platform', owner_followups: 'platform', blog_post_views: 'platform', catalog_versions: 'platform', email_preferences: 'platform', email_suppression: 'platform',
   email_verifications: 'platform', email_health_alerts: 'platform', notification_outbox: 'platform', signup_attempts: 'platform',
   // security / sessions (never leave the server)
   member_portal_users: 'security', member_portal_login_attempts: 'security', mfa_failures: 'security', mfa_verified_sessions: 'security',

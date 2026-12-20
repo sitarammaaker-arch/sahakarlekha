@@ -14,7 +14,7 @@ import {
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Languages, Bell, User, Settings, HelpCircle, Menu, LogOut, Search, Landmark, ShieldAlert, XCircle, Lock, CalendarClock, ShieldCheck, Warehouse, Sparkles, Mail, Building2 } from 'lucide-react';
+import { Languages, Bell, User, Settings, HelpCircle, Menu, LogOut, Search, Landmark, ShieldAlert, XCircle, Lock, CalendarClock, ShieldCheck, Warehouse, Briefcase, Sparkles, Mail, Building2 } from 'lucide-react';
 import { buildComplianceCalendar, complianceNotifications } from '@/lib/complianceCalendar';
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from '@/components/GlobalSearch';
@@ -34,7 +34,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuToggle }) => {
   const { language, setLanguage, t } = useLanguage();
   const [pdfLang, setPdfLang] = usePdfLang();
-  const { user, logout } = useAuth();
+  const { user, logout, isSuperAdmin } = useAuth();
   const { society, loans, auditObjections, vouchers, employees, getComplianceFiledIds, branches, activeBranchId, setActiveBranch, godowns, activeGodownId, setActiveGodown, isBranchRestricted } = useData();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -238,6 +238,15 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+            )}
+
+            {/* 222: the platform owner's own pages; nobody else sees this */}
+            {isSuperAdmin && (
+              <Button variant="outline" size="sm" className="gap-2" title={language === 'hi' ? 'मालिक का पन्ना' : "Owner's page"} onClick={() => navigate('/super-admin')}>
+                <Briefcase className="h-4 w-4" />
+                <span className="hidden xl:inline">{language === 'hi' ? 'मालिक का पन्ना' : "Owner's page"}</span>
+                <span className="sr-only xl:hidden">{language === 'hi' ? 'मालिक का पन्ना' : "Owner's page"}</span>
+              </Button>
             )}
 
             {/* Language Toggle */}

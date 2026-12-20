@@ -93,6 +93,3 @@ export const ProtectedShell: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return <MainLayout><CapabilityGuard><ErrorBoundary resetKey={pathname}>{user?.firm && isClosedToFirm(pathname) ? <FirmClosedNotice /> : children}</ErrorBoundary></CapabilityGuard></MainLayout>;
 };
-
-/** The app layout on its own (the super-admin screens use it without the capability guard). */
-export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => <MainLayout>{children}</MainLayout>;
