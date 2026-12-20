@@ -28,8 +28,9 @@ import { shareHeldTwoYears, transferTwoYearWarning, REFUND_BASE_ACCOUNTS } from 
 import { isHaryana } from '@/lib/members/admission';
 import { useAuth } from '@/contexts/AuthContext';
 import { historicalShareGap } from '@/lib/members/historicalShareGap';
+import { confirmAction } from '@/lib/confirmAction';
 import { isHistoricalJoin } from '@/lib/members/joiningReceipts';
-import { amountForShares, previewShareMove, shareHistory, sharesInAmount } from '@/lib/members/shareMove';
+import { amountForShares, previewShareMove, shareCountFix, shareHistory, sharesInAmount } from '@/lib/members/shareMove';
 import { societyFyStart } from '@/lib/fyPeriod';
 
 const ShareRegister: React.FC = () => {
@@ -139,6 +140,20 @@ const ShareRegister: React.FC = () => {
       nomineeRelation: m.nomineeRelation || '',
       nomineePhone: m.nomineePhone || '',
     });
+  };
+
+  // The capital proves the count: only the number is corrected, no money and no voucher.
+  const fixCount = async (m: Member) => {
+    const right = shareCountFix(m);
+    if (right === null) return;
+    const yes = await confirmAction({
+      title: hi ? `${m.name}: शेयर संख्या ${m.shareCount ?? 0} → ${right}?` : `${m.name}: share count ${m.shareCount ?? 0} → ${right}?`,
+      description: hi
+        ? `शेयर पूँजी ${fmt(m.shareCapital)} और मूल्य/शेयर ${fmt(m.shareFaceValue || 0)} के हिसाब से ${right} शेयर बनते हैं। केवल संख्या ठीक होगी — पूँजी, रसीद और बही नहीं बदलेगी।`
+        : `Share capital ${fmt(m.shareCapital)} at ${fmt(m.shareFaceValue || 0)} each makes ${right} shares. Only the count is corrected — capital, receipt and books do not change.`,
+      confirmLabel: hi ? 'संख्या ठीक करें' : 'Correct the count', destructive: false,
+    });
+    if (yes) updateMember(m.id, { shareCount: right }, { onSaved: () => toast({ title: hi ? 'शेयर संख्या ठीक हुई' : 'Share count corrected', description: `${m.name}: ${right}` }) });
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -297,7 +312,11 @@ const ShareRegister: React.FC = () => {
                     <TableCell className="font-medium">{m.name}</TableCell>
                     <TableCell className="text-muted-foreground">{m.fatherName || '-'}</TableCell>
                     <TableCell className="font-mono">{m.shareCertNo || <span className="text-muted-foreground/50">—</span>}</TableCell>
-                    <TableCell className="text-right">{m.shareCount ?? <span className="text-muted-foreground/50">—</span>}</TableCell>
+                    <TableCell className="text-right">{m.shareCount ?? <span className="text-muted-foreground/50">—</span>}
+                      {shareCountFix(m) !== null && (canEdit
+                        ? <Button variant="outline" size="sm" className="ml-1 h-7 border-amber-400 px-2 text-xs text-amber-900" onClick={() => fixCount(m)}>{hi ? `${shareCountFix(m)} करें` : `Set to ${shareCountFix(m)}`}</Button>
+                        : <Badge variant="outline" className="ml-1 border-amber-400 text-[10px] text-amber-900">{hi ? `${shareCountFix(m)} होनी चाहिए` : `should be ${shareCountFix(m)}`}</Badge>)}
+                    </TableCell>
                     <TableCell className="text-right">{m.shareFaceValue ? fmt(m.shareFaceValue) : <span className="text-muted-foreground/50">—</span>}</TableCell>
                     <TableCell className="text-right font-semibold">
                       {fmt(m.shareCapital)}
@@ -546,8 +565,8 @@ function ShareTxnButton({ member, hi, kind, onSubmit, rules, autoOpen = false, o
             )}
             {preview.impliedCount !== undefined && (
               <p className={note}>⚠ {hi
-                ? `दर्ज संख्या ${shares(member.shareCount)} है, पर ${fmtC(cap)} में ${preview.impliedCount} शेयर बनते हैं। सिर्फ़ संख्या गलत है तो यहाँ पैसा दर्ज न करें — "सदस्य" पेज के "शेयर प्रमाणपत्र" बॉक्स से संख्या ठीक करें।`
-                : `${shares(member.shareCount)} shares are recorded, but ${fmtC(cap)} makes ${preview.impliedCount}. If only the count is wrong, do not post money here — correct the count in the "Share certificate" box on the Members page.`}</p>
+                ? `दर्ज संख्या ${shares(member.shareCount)} है, पर ${fmtC(cap)} में ${preview.impliedCount} शेयर बनते हैं। पैसा पहले से दर्ज है, इसलिए यहाँ दोबारा न जोड़ें — शेयर रजिस्टर में संख्या के पास "${preview.impliedCount} करें" दबाएँ।`
+                : `${shares(member.shareCount)} shares are recorded, but ${fmtC(cap)} makes ${preview.impliedCount}. The money is already recorded, so do not add it again — press "Set to ${preview.impliedCount}" next to the count in the Share Register.`}</p>
             )}
             {!savedFace && !isRefund && (
               <div>

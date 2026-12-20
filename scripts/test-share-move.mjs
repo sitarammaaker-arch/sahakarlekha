@@ -30,7 +30,7 @@ register(
     `),
 );
 
-const { amountForShares, sharesInAmount, previewShareMove, shareHistory } = await import(abs('../src/lib/members/shareMove.ts'));
+const { amountForShares, sharesInAmount, previewShareMove, shareHistory, shareCountFix, perShareCertificates } = await import(abs('../src/lib/members/shareMove.ts'));
 const { buildMemberShareLedger } = await import(abs('../src/lib/memberSnapshot.ts'));
 
 let pass = 0, fail = 0;
@@ -85,6 +85,25 @@ ok(mem.includes('&add=${encodeURIComponent(memberRowId)}') && mem.includes('memb
 const fn = dc.slice(dc.indexOf('const purchaseShareCapital = useCallback('), dc.indexOf('}, [accounts, addVoucher, user]);', dc.indexOf('const purchaseShareCapital = useCallback(')));
 ok(!/return;/.test(fn) && /return true;/.test(fn), 'a refused purchase says so, and the dialog stays open');
 ok(fn.includes('!(Number(member.shareFaceValue) > 0) && face > 0'), 'the typed face value never overwrites a recorded one');
+
+// 7. The certificate box wrote 1 over 10 shares (live, 2026-12): correct it only when the capital PROVES it.
+ok(shareCountFix({ shareCapital: 10000, shareCount: 1, shareFaceValue: 1000 }) === 10, '₹10,000 at ₹1,000 = 10, recorded 1 → 10');
+ok(shareCountFix({ shareCapital: 10000, shareCount: 10, shareFaceValue: 1000 }) === null, 'a right count is left alone');
+ok(shareCountFix({ shareCapital: 5000, shareCount: 10, shareFaceValue: 1000 }) === null, 'fewer rupees than shares may be part payment — never "corrected"');
+ok(shareCountFix({ shareCapital: 1000, shareCount: 1, shareFaceValue: 999.99 }) === null && shareCountFix({ shareCapital: 1000, shareCount: 1 }) === null && shareCountFix({ shareCapital: 0, shareCount: 0, shareFaceValue: 1000 }) === null, 'no proof → no correction');
+
+// 8. One certificate per share.
+const ten = { shareCapital: 10000, shareCount: 10, shareFaceValue: 1000 };
+let c = perShareCertificates(ten, 25, 34, 'RAM');
+ok(c.ok && c.certs.length === 10 && c.certs[0].certNo === 'RAM25' && c.certs[9].certNo === 'RAM34' && c.certs.every((x) => x.count === 1 && x.paid === 1000), '25–34: ten certificates, 1 share and ₹1,000 each — not ₹10,000');
+ok(perShareCertificates(ten, 30, 30).ok && perShareCertificates(ten, 25, 35).error === 'too_many', 'one can be reprinted; never more than the shares held');
+ok(perShareCertificates({ ...ten, shareCapital: 5000 }, 1, 10).error === 'too_many' && perShareCertificates({ ...ten, shareCapital: 5000 }, 1, 5).ok, 'part-paid shares get no fully paid certificate');
+ok(perShareCertificates({ ...ten, shareCount: 1 }, 25, 25).error === 'count_wrong' && perShareCertificates({ ...ten, shareFaceValue: 0 }, 1, 1).error === 'no_face', 'wrong count / no face value: refused first');
+ok([[0, 3], [5, 4], [1.5, 2], [NaN, 2]].every(([a, b]) => perShareCertificates(ten, a, b).error === 'range'), 'bad ranges refused');
+ok(!/shareCount: certForm\.count \?/.test(mem) && mem.includes('disabled={!!certMember.shareCount}'), 'the certificate box never overwrites a recorded share count');
+ok(sr.includes('updateMember(m.id, { shareCount: right }'), 'the register corrects the count only — no capital, no voucher');
+const pdf = read('src/lib/pdf.ts');
+ok(pdf.includes("if (i > 0) doc.addPage('a5', 'l'); drawShareCertificate("), 'one A5 page per certificate');
 
 console.log(`\nShares by count + history: ${pass} passed, ${fail} failed`);
 process.exitCode = fail > 0 ? 1 : 0;

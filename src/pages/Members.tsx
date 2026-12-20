@@ -54,6 +54,7 @@ import { meetingSelect } from '@/lib/supabaseService';
 import { generateMemberRefusalLetterPDF, generateShareCertificatePDF } from '@/lib/pdfLazy';
 import { urlToDataUrl } from '@/lib/members/photo';
 import { nomineeCountWarning, certificateNoTakenBy } from '@/lib/members/shareRules';
+import { perShareCertificates, shareCountFix } from '@/lib/members/shareMove';
 import { validateStatusChange, liabilityUntil, isExit, deathSettlement } from '@/lib/members/cessation';
 
 import { ageOn } from '@/lib/members/voters';
@@ -795,6 +796,7 @@ const Members: React.FC = () => {
   // ECR-16: open / save share-certificate dialog
   const openCert = (m: Member) => {
     setCertMember(m);
+    setPerShare({ from: '', to: '', prefix: '' });
     setCertForm({
       certNo: m.shareCertNo || '',
       count: m.shareCount ? String(m.shareCount) : '',
@@ -802,6 +804,25 @@ const Members: React.FC = () => {
       status: m.shareCertStatus || 'issued',
       reason: '',
     });
+  };
+  // One certificate per share (a society that numbers every share): printed from a number range, nothing is saved.
+  const [perShare, setPerShare] = useState({ from: '', to: '', prefix: '' });
+  const certFix = certMember ? shareCountFix(certMember) : null;
+  const printPerShare = () => {
+    const m = certMember && (allMembers.find(x => x.id === certMember.id) ?? certMember);
+    if (!m) return;
+    const r = perShareCertificates(m, Number(perShare.from), Number(perShare.to), perShare.prefix.trim());
+    if (r.ok === false) {
+      const why = {
+        no_face: hi ? 'पहले अंकित मूल्य भरकर सहेजें।' : 'Fill the face value and save first.',
+        count_wrong: hi ? 'पहले ऊपर शेयर संख्या ठीक करके सहेजें।' : 'Correct the share count above and save first.',
+        range: hi ? 'शेयर नंबर "से" और "तक" सही भरें (जैसे 25 से 34)।' : 'Enter a valid "from" and "to" share number (e.g. 25 to 34).',
+        too_many: hi ? `एक बार में अधिकतम ${r.held} प्रमाणपत्र — सदस्य के इतने ही पूरे चुकता शेयर हैं।` : `At most ${r.held} certificates — that is how many fully paid shares this member has.`,
+      }[r.error];
+      toast({ title: hi ? 'प्रमाणपत्र नहीं बने' : 'Certificates not made', description: why, variant: 'destructive', duration: 10000 });
+      return;
+    }
+    generateShareCertificatePDF({ ...m, shareCertIssuedAt: m.shareCertIssuedAt || todayStr() }, society, r.certs);
   };
   const handleSaveCertificate = () => {
     if (!certMember) return;
@@ -813,7 +834,9 @@ const Members: React.FC = () => {
     const name = certMember.name;
     const applied = updateMember(certMember.id, {
       shareCertNo: certForm.certNo.trim() || undefined,
-      shareCount: certForm.count ? Number(certForm.count) : undefined,
+      // The count belongs to the share capital, not to the paper: it goes out only when none was recorded or the proven
+      // correction was taken. (This box used to overwrite it — a society printing share by share turned 10 into 1.)
+      ...(Number(certForm.count) !== (certMember.shareCount || 0) ? { shareCount: Number(certForm.count) || undefined } : {}),
       shareFaceValue: certForm.faceValue ? Number(certForm.faceValue) : undefined,
       shareCertStatus: certForm.status,
       shareCertIssuedAt: todayStr(),
@@ -1481,13 +1504,33 @@ const Members: React.FC = () => {
                 </div>
                 <div>
                   <Label className="text-xs">{hi ? 'शेयर संख्या' : 'Share count'}</Label>
-                  <Input className="mt-1" type="number" min="0" value={certForm.count} onChange={e => setCertForm(p => ({ ...p, count: e.target.value }))} />
+                  <Input className="mt-1" type="number" min="0" value={certForm.count} disabled={!!certMember.shareCount} onChange={e => setCertForm(p => ({ ...p, count: e.target.value }))} />
                 </div>
                 <div>
                   <Label className="text-xs">{hi ? 'अंकित मूल्य (₹)' : 'Face value (₹)'}</Label>
                   <Input className="mt-1" type="number" min="0" value={certForm.faceValue} onChange={e => setCertForm(p => ({ ...p, faceValue: e.target.value }))} />
                 </div>
               </div>
+              {certFix !== null && Number(certForm.count) !== certFix ? (
+                <div className="flex items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-900">
+                  <span>{hi ? `शेयर पूँजी ${fmt(certMember.shareCapital)} के हिसाब से ${certFix} शेयर बनते हैं।` : `Share capital ${fmt(certMember.shareCapital)} makes ${certFix} shares.`}</span>
+                  <Button type="button" size="sm" variant="outline" className="h-7 shrink-0" onClick={() => setCertForm(p => ({ ...p, count: String(certFix) }))}>{hi ? `${certFix} करें` : `Set to ${certFix}`}</Button>
+                </div>
+              ) : !!certMember.shareCount && (
+                <p className="text-[11px] text-muted-foreground">{hi ? 'शेयर संख्या यहाँ से नहीं बदलती — वह शेयर रजिस्टर में "शेयर जोड़ें / वापसी" से बदलती है।' : 'The share count does not change here — it changes in the Share Register through "Add Shares / Refund".'}</p>
+              )}
+              {certMember.shareCertStatus !== 'cancelled' && (certMember.shareCount || 0) > 0 && (
+                <div className="space-y-2 rounded-md border border-border p-2" data-testid="per-share-certificates">
+                  <p className="text-xs font-semibold">{hi ? 'हर शेयर का अलग प्रमाणपत्र (एक PDF में)' : 'One certificate per share (in one PDF)'}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div><Label htmlFor="ps-prefix" className="text-xs">{hi ? 'आगे का अक्षर' : 'Prefix'}</Label><Input id="ps-prefix" className="mt-1" value={perShare.prefix} placeholder="RAM" onChange={e => setPerShare(p => ({ ...p, prefix: e.target.value }))} /></div>
+                    <div><Label htmlFor="ps-from" className="text-xs">{hi ? 'शेयर नं. से' : 'Share no. from'}</Label><Input id="ps-from" className="mt-1" type="number" min="1" value={perShare.from} onChange={e => setPerShare(p => ({ ...p, from: e.target.value, to: Number(e.target.value) > 0 ? String(Number(e.target.value) + (certMember.shareCount || 1) - 1) : '' }))} /></div>
+                    <div><Label htmlFor="ps-to" className="text-xs">{hi ? 'तक' : 'to'}</Label><Input id="ps-to" className="mt-1" type="number" min="1" value={perShare.to} onChange={e => setPerShare(p => ({ ...p, to: e.target.value }))} /></div>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" className="w-full gap-1" disabled={!perShare.from || !perShare.to} onClick={printPerShare}><Download className="h-4 w-4" />{hi ? 'सभी प्रमाणपत्र PDF' : 'All certificates PDF'}</Button>
+                  <p className="text-[11px] text-muted-foreground">{hi ? 'हर पन्ने पर अपना नंबर, 1 शेयर और एक शेयर की राशि छपेगी। ये नंबर अभी केवल छपते हैं, सॉफ्टवेयर में सेव नहीं होते — अपने रजिस्टर में लिखें।' : 'Each page has its own number, 1 share and the value of one share. These numbers are only printed, not saved in the software yet — write them in your register.'}</p>
+                </div>
+              )}
               {(certForm.status === 'reissued' || certForm.status === 'cancelled') && (
                 <div>
                   <Label className="text-xs">{hi ? 'कारण *' : 'Reason *'}</Label>

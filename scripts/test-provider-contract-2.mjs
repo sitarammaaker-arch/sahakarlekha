@@ -53,6 +53,9 @@ ok(c().vouchers.some((v) => !v.isDeleted && v.memberId === 'm1' && v.creditAccou
 h.reset(); refuse('members', ['upsert']);
 await run(() => { c().purchaseShareCapital('m1', 500, 'cash', '2024-06-02'); });
 ok(c().members[0].shareCapital === 5000 && c().members[0].shareCount === 10 && !c().vouchers.some((v) => !v.isDeleted && v.date === '2024-06-02'), 'cloud refuses the member → shares back to 10 and the receipt cancelled');
+h.reset(); const liveBefore = JSON.stringify(c().vouchers.map((v) => [v.id, v.amount, !!v.isDeleted]));
+await run(() => c().updateMember('m1', { shareCount: 12 }));
+ok(h.writes('members').length === 1 && JSON.stringify(h.writes('members')[0].payload) === '{"shareCount":12}' && JSON.stringify(c().vouchers.map((v) => [v.id, v.amount, !!v.isDeleted])) === liveBefore, 'correcting a share count writes the count alone and touches no voucher');
 
 // ── loans ──
 h.reset(); refuse('loans', ['update']);
