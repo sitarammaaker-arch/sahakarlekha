@@ -61,23 +61,24 @@ begin
     select jsonb_build_object('ok', true, 'today', v_today,
       'societies', coalesce((select jsonb_agg(jsonb_build_object(
           'id', s.society_id, 'name', s.name, 'nameHi', s."nameHi", 'type', s."societyType", 'state', s.state, 'district', s.district,
-          'joined', (s.created_at at time zone 'Asia/Kolkata')::date,
+          -- societies.created_at (UTC without a zone) is the day of joining; the settings row has it only for a few
+          'joined', coalesce(((o.created_at at time zone 'UTC') at time zone 'Asia/Kolkata')::date, (s.created_at at time zone 'Asia/Kolkata')::date),
           'demo', coalesce((select k.is_demo from public.owner_society_marks k where k.society_id = s.society_id), false),
-          'phone', coalesce(public._partner_norm_phone(s.phone), public._partner_norm_phone((select o.phone from public.societies o where o.id::text = s.society_id))),
+          'phone', coalesce(public._partner_norm_phone(s.phone), public._partner_norm_phone(o.phone)),
           'contact', (select jsonb_build_object('name', u.name, 'email', u.email) from public.society_users u where u.society_id::text = s.society_id and u.is_active
                        order by (u.role = 'admin') desc, u.email limit 1),
           'plan', b.plan, 'status', b.status, 'endsOn', (b.period_end at time zone 'Asia/Kolkata')::date,
           'firstEntry', va.first_on, 'lastEntry', va.last_on, 'entries', coalesce(va.n, 0), 'entries30', coalesce(va.n30, 0), 'before30', coalesce(va.p30, 0), 'months', coalesce(va.months, '{}'::jsonb),
           'paid', exists (select 1 from public.invoices i where i.society_id = s.society_id),
           -- a live order nobody finished, with no paid one after it; is_test null = made before 133, cannot be told, left out
-          'unpaid', (select jsonb_build_object('on', (o.created_at at time zone 'Asia/Kolkata')::date, 'plan', o.plan) from public.orders o
-                      where o.society_id = s.society_id and o.is_test = false and o.status <> 'paid' and o.created_at > now() - interval '60 days'
-                        and not exists (select 1 from public.orders p where p.society_id = o.society_id and p.status = 'paid' and p.is_test = false and p.updated_at > o.created_at)
-                      order by o.created_at desc limit 1),
+          'unpaid', (select jsonb_build_object('on', (q.created_at at time zone 'Asia/Kolkata')::date, 'plan', q.plan) from public.orders q
+                      where q.society_id = s.society_id and q.is_test = false and q.status <> 'paid' and q.created_at > now() - interval '60 days'
+                        and not exists (select 1 from public.orders p where p.society_id = q.society_id and p.status = 'paid' and p.is_test = false and p.updated_at > q.created_at)
+                      order by q.created_at desc limit 1),
           'call', (select jsonb_build_object('on', (f.at at time zone 'Asia/Kolkata')::date, 'result', f.result, 'note', f.note, 'nextOn', f.next_on)
                      from public.owner_followups f where f.society_id = s.society_id order by f.at desc, f.id limit 1)
-        ) order by s.created_at desc)
-        from public.society_settings s left join va on va.society_id = s.society_id left join public.subscriptions b on b.society_id = s.society_id), '[]'::jsonb),
+        ) order by o.created_at desc nulls last, s.society_id)
+        from public.society_settings s left join public.societies o on o.id::text = s.society_id left join va on va.society_id = s.society_id left join public.subscriptions b on b.society_id = s.society_id), '[]'::jsonb),
       'leads', coalesce((select jsonb_agg(d order by d) from (select (l.created_at at time zone 'Asia/Kolkata')::date as d from public.leads l) x where x.d >= v_from), '[]'::jsonb),
       'income', coalesce((select jsonb_agg(jsonb_build_object('on', i.invoice_date, 'paise', i.taxable_paise, 'society', i.society_id) order by i.invoice_date) from public.invoices i
                            where i.invoice_date >= least(v_from, make_date(extract(year from v_today)::int - case when extract(month from v_today) < 4 then 1 else 0 end, 4, 1))), '[]'::jsonb),

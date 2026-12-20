@@ -16,7 +16,7 @@ await inRollback(async (tx) => {
   await q(`insert into public.platform_admins (email) values ($1)`, [mail('boss')]);
   const boss = { email: mail('boss').toUpperCase(), role: 'authenticated', session_id: 'b' }, adm = { email: mail('adm'), role: 'authenticated', session_id: 'a', user_role: 'admin' };
   await q(`set local session_replication_role = replica`);
-  const soc = async (name, o = {}) => { const s = randomUUID(); await q(`insert into public.societies (id, name, registration_no, district, state, phone) values ($1, $2, $3, 'Karnal', 'hr', $4)`, [s, name, `H222-${s}`, o.phone ?? null]); await q(`insert into public.society_settings (id, society_id, name, phone, "societyType", state, created_at) values ($1, $1, $2, $3, 'pacs', 'hr', now() - make_interval(days => $4)) on conflict (id) do update set created_at = excluded.created_at, phone = excluded.phone`, [s, name, o.setPhone ?? null, o.days ?? 40]); return s; };
+  const soc = async (name, o = {}) => { const s = randomUUID(); await q(`insert into public.societies (id, name, registration_no, district, state, phone, created_at) values ($1, $2, $3, 'Karnal', 'hr', $4, (now() at time zone 'UTC') - make_interval(days => $5))`, [s, name, `H222-${s}`, o.phone ?? null, o.days ?? 40]); await q(`insert into public.society_settings (id, society_id, name, phone, "societyType", state, created_at) values ($1, $1, $2, $3, 'pacs', 'hr', null) on conflict (id) do update set created_at = null, phone = excluded.phone`, [s, name, o.setPhone ?? null]); return s; };
   const vou = (s, days, n = 1) => q(`insert into public.vouchers (id, society_id, type, date, amount, "createdAt") select gen_random_uuid()::text, $1, 'journal', '2026-06-10', 777001, (now() at time zone 'UTC') - make_interval(days => $2) from generate_series(1, $3)`, [s, days, n]);
   const A = await soc('A', { phone: '+91 98765 43210' }), B = await soc('B', { setPhone: '09123456780', phone: '1' }), C = await soc('C', { days: 2 });
   await q(`insert into public.society_users (name, email, password, role, society_id, is_active) values ('Clerk', $1, '', 'accountant', $2, true), ('Secretary', $3, '', 'admin', $2, true)`, [mail('clerk'), A, mail('adm')]);
@@ -37,6 +37,7 @@ await inRollback(async (tx) => {
   ok('the phone is cleaned; the one in the settings first', a.phone === '9876543210' && one(B).phone === '9123456780', J([a.phone, one(B).phone]));
   ok('the contact is the admin, not the clerk', a.contact?.name === 'Secretary', J(a.contact));
   ok('a new society without entries', one(C).entries === 0 && one(C).firstEntry === null && one(C).call === null && one(C).demo === false, J(one(C)));
+  ok('the day of joining comes from the society, though its settings row has none', (await sys(`select ((now() at time zone 'Asia/Kolkata')::date - $1::date) d`, [one(C).joined]))[0].d === 2, J(one(C).joined));
   ok('no voucher amount anywhere', !JSON.stringify(b).includes('777001'));
 
   console.log('Payments');
