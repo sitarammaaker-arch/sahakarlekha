@@ -1,6 +1,6 @@
 /**
  * /firm-invite?token=… — the link mailed to a new staff user of a firm (migration 214), or to its owner (219). They set a password and go to /firm,
- * where 2FA comes first. The token is the only key; it is not stored in the browser, and the server decides everything.
+ * which suggests 2FA (optional since 221). The token is the only key; it is not stored in the browser, and the server decides everything.
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -73,7 +73,7 @@ const FirmInvite: React.FC = () => {
             <div>
               <p className="text-lg font-semibold">{invite.firmName}</p>
               <p className="text-sm text-muted-foreground">{firmKindLabel(invite.firmKind)}</p>
-              <p className="mt-2 text-sm">{invite.owner ? L('आपका आवेदन मंज़ूर हो गया है। आप इस firm के मालिक के रूप में जुड़ेंगे। Password बनाने के बाद फ़ोन की authenticator app से 2FA लगाएँ और शर्तें मंज़ूर करें।', 'Your application is approved. You join as the owner of this firm. After setting a password, set up 2FA with an authenticator app on your phone and accept the terms.') : L('इस firm ने आपको अपने staff में जोड़ा है। Password बनाने के बाद फ़ोन की authenticator app से 2FA लगाना होगा। किस समिति में काम करना है, यह firm का मालिक तय करेगा।', 'This firm has added you to its staff. After setting a password you must set up 2FA with an authenticator app on your phone. The firm owner decides which societies you work in.')}</p>
+              <p className="mt-2 text-sm">{invite.owner ? L('आपका आवेदन मंज़ूर हो गया है। आप इस firm के मालिक के रूप में जुड़ेंगे। Password बनाएँ, फिर शर्तें मंज़ूर करें।', 'Your application is approved. You join as the owner of this firm. Set a password, then accept the terms.') : L('इस firm ने आपको अपने staff में जोड़ा है। किस समिति में काम करना है, यह firm का मालिक तय करेगा।', 'This firm has added you to its staff. The firm owner decides which societies you work in.')}</p>
             </div>
             <div className="space-y-1">
               <Label htmlFor="fi-name">{L('आपका नाम', 'Your name')}</Label>
@@ -84,8 +84,8 @@ const FirmInvite: React.FC = () => {
               <Input id="fi-email" autoComplete="username" readOnly value={invite.email} className="bg-muted" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="fi-password">{L('नया पासवर्ड (कम से कम 6 अक्षर)', 'New password (at least 6 characters)')}</Label>
-              <Input id="fi-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Label htmlFor="fi-password">{L('नया पासवर्ड (कम से कम 8 अक्षर)', 'New password (at least 8 characters)')}</Label>
+              <Input id="fi-password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={busy}>{L('Login बनाएँ', 'Create login')}</Button>

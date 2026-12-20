@@ -1,5 +1,5 @@
 /**
- * /firm, the owner's staff (migration 214): invite by email, give or take a society, switch off, start 2FA over. Every
+ * /firm, the owner's staff (migration 214): invite by email, give or take a society, switch off, remove 2FA of a lost phone. Every
  * change is saved at once and the list is read again from the server, so what is shown is what is in force.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -54,9 +54,9 @@ export const FirmStaff: React.FC<{ societies: SocietySummary[] }> = ({ societies
     await run(setStaffActive(s.id, !s.active));
   };
   const reset = async (s: StaffUser) => {
-    if (!(await confirmAction(L(`"${s.name}" का 2FA दोबारा शुरू करें? पहले उनसे बात करके पक्का करें कि यह माँग उन्हीं की है। पुराना फ़ोन और recovery कोड काम नहीं करेंगे।`,
-      `Start 2FA over for "${s.name}"? First speak to them and make sure they asked for it. The old phone and recovery codes will stop working.`)))) return;
-    await run(resetStaff2fa(s.id), L(`${s.name} logout करके password से login करें और नए फ़ोन पर 2FA लगाएँ।`, `${s.name} must log out, sign in with the password and set up 2FA on the new phone.`));
+    if (!(await confirmAction(L(`"${s.name}" का 2FA हटाएँ? यह फ़ोन खोने पर ही करें, और पहले उनसे बात करके पक्का करें कि यह माँग उन्हीं की है। इसके बाद उनका login सिर्फ़ password से खुलेगा।`,
+      `Remove the 2FA of "${s.name}"? Do this only when the phone is lost, and first speak to them and make sure they asked for it. After this the password alone opens their login.`)))) return;
+    await run(resetStaff2fa(s.id), L(`${s.name} logout करके password से login करें, फिर "सुरक्षा" में नए फ़ोन पर 2FA दोबारा लगाएँ।`, `${s.name} must log out, sign in with the password, then set up 2FA on the new phone under "Security".`));
   };
 
   return (
@@ -83,7 +83,7 @@ export const FirmStaff: React.FC<{ societies: SocietySummary[] }> = ({ societies
                 </div>
                 <div className="flex gap-2">
                   {!s.active && <Badge variant="destructive">{L('बंद', 'Off')}</Badge>}
-                  {s.active && !s.mfa && <Badge variant="outline">{L('2FA बाकी', '2FA not set up')}</Badge>}
+                  {s.active && !s.mfa && <Badge variant="outline">{L('2FA नहीं लगाया', 'No 2FA')}</Badge>}
                 </div>
               </div>
               {s.active && s.societies.length === 0 && <p className="text-destructive">{L('अभी कोई समिति नहीं दी गई।', 'No society given yet.')}</p>}
@@ -102,7 +102,7 @@ export const FirmStaff: React.FC<{ societies: SocietySummary[] }> = ({ societies
               )}
               <div className="flex flex-wrap gap-2">
                 {s.active && <Button size="sm" variant="outline" aria-expanded={openId === s.id} onClick={() => setOpenId(openId === s.id ? null : s.id)}>{L('समितियाँ चुनें', 'Choose societies')} ({s.societies.length})</Button>}
-                {s.active && s.mfa && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reset(s)}>{L('2FA दोबारा शुरू करें', 'Start 2FA over')}</Button>}
+                {s.active && s.mfa && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void reset(s)}>{L('2FA हटाएँ (फ़ोन खोने पर)', 'Remove 2FA (lost phone)')}</Button>}
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => void turn(s)}>{s.active ? L('Login बंद करें', 'Switch off') : L('Login चालू करें', 'Switch on')}</Button>
               </div>
             </div>

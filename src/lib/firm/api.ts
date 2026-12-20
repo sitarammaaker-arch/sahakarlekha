@@ -7,15 +7,19 @@ import { firmClaims, isMfaPending } from '@/lib/auth/mfaPending';
 
 export interface FirmStatus {
   name: string; email: string; role: 'owner' | 'staff'; firmName: string;
-  mfaEnabled: boolean; mfaPending: boolean; active: boolean; accessOn: boolean;
+  mfaEnabled: boolean; mfaPending: boolean; signInAgain?: boolean; active: boolean; accessOn: boolean;
   open: { societyId: string; role: 'accountant' | 'auditor' | 'viewer'; societyName: string; setup?: boolean } | null;
 }
 
 /** null = this login is not a firm user; 'unreachable' = the question was not answered. */
-export async function readFirmStatus(): Promise<FirmStatus | null | 'unreachable'> {
+export async function readFirmStatus(again = true): Promise<FirmStatus | null | 'unreachable'> {
   try {
     const { data, error } = await (await getSupabase()).rpc('firm_my_status');
-    return error ? 'unreachable' : (data as FirmStatus | null);
+    if (error) return 'unreachable';
+    const s = data as FirmStatus | null;
+    // 221: no 2FA on this login, but its token is older than that. A new token owes nothing.
+    if (s && !s.mfaEnabled && s.mfaPending && again) { const t = await renewToken(); return t && !isMfaPending(t) ? readFirmStatus(false) : 'unreachable'; }
+    return s;
   } catch { return 'unreachable'; }
 }
 
@@ -26,7 +30,7 @@ async function renewToken(): Promise<string | null> {
 }
 
 export type CodeResult = 'ok' | 'bad-code' | 'sign-in-again' | 'unreachable';
-async function codeCall(fn: 'firm_mfa_enroll' | 'firm_mfa_verify' | 'firm_mfa_verify_recovery', args: Record<string, string>): Promise<CodeResult> {
+async function codeCall(fn: 'firm_mfa_enroll' | 'firm_mfa_verify' | 'firm_mfa_verify_recovery' | 'firm_mfa_disable', args: Record<string, string>): Promise<CodeResult> {
   try {
     const { data, error } = await (await getSupabase()).rpc(fn, args);
     if (error) return error.message.includes('firm_sign_in_again') ? 'sign-in-again' : 'unreachable';   // 214: after a 2FA reset
@@ -38,6 +42,9 @@ async function codeCall(fn: 'firm_mfa_enroll' | 'firm_mfa_verify' | 'firm_mfa_ve
 export const enrollFirmMfa = (secret: string, code: string): Promise<CodeResult> => codeCall('firm_mfa_enroll', { p_secret: secret, p_code: code });
 export const verifyFirmMfa = (code: string): Promise<CodeResult> => codeCall('firm_mfa_verify', { p_code: code });
 export const verifyFirmRecovery = (code: string): Promise<CodeResult> => codeCall('firm_mfa_verify_recovery', { p_code: code });
+
+/** 221: turn one's own 2FA off, with a working code. */
+export const disableFirmMfa = (code: string): Promise<CodeResult> => codeCall('firm_mfa_disable', { p_code: code });
 
 export async function newFirmRecoveryCodes(code: string): Promise<string[] | null> {
   try {

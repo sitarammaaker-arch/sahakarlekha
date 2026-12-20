@@ -157,7 +157,7 @@ await inRollback(async (tx) => {
   await be(fo2, null); const inv = (await asOwner(`select id from public.firm_staff_invites where email = $1`, [NEW]))[0].id; await be(fo2, null);
   r = await call('public.firm_staff_invite_cancel($1)', [inv]); ok('another firm cannot withdraw it', r.error === 'staff_gone', J(r));
   await tx.asAnon();
-  for (const [label, p, want] of [['a wrong link', ['0'.repeat(48), 'Asha', 'secret12'], 'bad_link'], ['no link', [null, 'Asha', 'secret12'], 'bad_link'], ['a short password', [tok2, 'Asha', '123'], 'password_short'], ['a bad name', [tok2, '<b>', 'secret12'], 'staff_name']]) { r = await call('public.firm_staff_invite_accept($1, $2, $3)', p); ok(`${label}: ${want}`, r.error === want, J(r)); }
+  for (const [label, p, want] of [['a wrong link', ['0'.repeat(48), 'Asha', 'secret12'], 'bad_link'], ['no link', [null, 'Asha', 'secret12'], 'bad_link'], ['a short password', [tok2, 'Asha', 'secret1'], 'firm_password_short'], ['a bad name', [tok2, '<b>', 'secret12'], 'staff_name']]) { r = await call('public.firm_staff_invite_accept($1, $2, $3)', p); ok(`${label}: ${want}`, r.error === want, J(r)); }
   await asOwner(`update public.firm_staff_invites set expires_at = now() - interval '1 second' where id = $1`, [inv]); await tx.asAnon(); r = await call('public.firm_staff_invite_accept($1, $2, $3)', [tok2, 'Asha', 'secret12']); ok('after 7 days: bad_link', r.error === 'bad_link', J(r));
   await asOwner(`update public.firm_staff_invites set expires_at = now() + interval '1 day' where id = $1`, [inv]);
   await asOwner(`update public.firms set status = 'suspended' where code = $1`, [code]); await tx.asAnon(); r = await call('public.firm_staff_invite_accept($1, $2, $3)', [tok2, 'Asha', 'secret12']); ok('a suspended firm: bad_link', r.error === 'bad_link', J(r)); await asOwner(`update public.firms set status = 'active' where code = $1`, [code]);
@@ -165,8 +165,8 @@ await inRollback(async (tx) => {
   r = await call('public.firm_staff_invite_accept($1, $2, $3)', [tok2, 'Asha', 'secret12']); ok('once', r.error === 'bad_link', J(r));
   const u = (await asOwner(`select role, is_active, mfa_enabled, (select count(*)::int from public.firm_staff_access a where a.firm_user_id = x.id) acc, (select encrypted_password = extensions.crypt('secret12', encrypted_password) from auth.users where email = $1) pw, (select count(*)::int from public.society_users where email = $1) su from public.firm_users x where email = $1`, [NEW]))[0];
   ok('a staff user with that password, no 2FA yet, no society, no society login', u.role === 'staff' && u.is_active && !u.mfa_enabled && u.acc === 0 && u.pw === true && u.su === 0, J(u));
-  const sN = await signIn(NEW, false); const tN = await fresh(NEW, sN); ok('the first login owes 2FA', tN.firm_user === true || tN.firm_user === 'true' ? tN.mfa_pending === true : false, J(tN));
-  await be(tN, null); r = await call('public.firm_mfa_enroll($1, $2)', [SECRET, totp(SECRET)]); ok('… and sets it up', r === true, J(r));
+  const sN = await signIn(NEW, false); const tN = await fresh(NEW, sN); ok('the first login owes no code (221)', String(tN.firm_user) === 'true' && tN.mfa_pending === false, J(tN));
+  await be(tN, null); r = await call('public.firm_mfa_enroll($1, $2)', [SECRET, totp(SECRET)]); ok('… and may set up 2FA', r === true, J(r));
   await be(await fresh(NEW, sN), null); r = await call('public.firm_society_overview()'); ok('… and sees an empty list', r.societies?.length === 0, J(r));
   n = await tx.attempt(`insert into public.society_users (name, email, password, role, society_id, is_active) values ('x', $1, '', 'admin', $2, true)`, [NEW, A]); ok('that address cannot become a society user', !n.ok);
 

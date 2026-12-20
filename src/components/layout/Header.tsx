@@ -389,7 +389,7 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
                   <Settings className="h-4 w-4 mr-2" />
                   {t('settings')}
                 </DropdownMenuItem>
-                {/* 211: a firm login always has 2FA; its recovery codes are on /firm. */}
+                {/* 211: a firm login has its own 2FA; it is set up on /firm, under Security. */}
                 {!user?.firm && <DropdownMenuItem onClick={() => setMfaOpen(true)}>
                   <ShieldCheck className="h-4 w-4 mr-2" />
                   {language === 'hi' ? 'सुरक्षा (2FA)' : 'Security (2FA)'}

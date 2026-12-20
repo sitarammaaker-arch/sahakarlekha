@@ -139,6 +139,7 @@ applied_migration 217
 applied_migration 218
 applied_migration 219
 applied_migration 220
+applied_migration 221
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -2939,6 +2940,7 @@ execute _firm_refuse_delete_unless_unfinished()
 execute _firm_refuse_opening()
 execute _firm_refuse_view_only()
 execute _firm_send_invite(p_link_id uuid)
+execute _firm_session_ok(p_user firm_users, p_session text)
 execute _firm_session_society(p_email text, p_session text)
 execute _firm_signed_in()
 execute _firm_society_admin()
@@ -3067,6 +3069,7 @@ execute firm_close_society() authenticated
 execute firm_create_society(p_society_id uuid, p_society jsonb, p_settings jsonb, p_accounts jsonb, p_bearer_name text, p_bearer_email text) authenticated
 execute firm_invite_resend(p_society_id uuid, p_bearer_email text, p_bearer_name text) authenticated
 execute firm_mark_filed(p_society_id uuid, p_item_id text, p_on boolean) authenticated
+execute firm_mfa_disable(p_code text) authenticated
 execute firm_mfa_enroll(p_secret text, p_code text) authenticated
 execute firm_mfa_gen_recovery(p_code text) authenticated
 execute firm_mfa_verify(p_code text) authenticated
@@ -3221,7 +3224,7 @@ function _change_log_row() returns trigger security definer set search_path="" v
 function _firm_application_mail() returns trigger security definer set search_path="" volatility=v body_md5=d799b7950c9ec0cd3f7ed17d2760ad95
 function _firm_bearer_email_ok(p_email text) returns boolean security definer set search_path="" volatility=s body_md5=49d966065e9bb727d4d92980f107359f
 function _firm_by_code(p_code text, p_email text, OUT o_firm_id uuid, OUT o_error text) returns record security definer set search_path="" volatility=v body_md5=2062b870511f0fb9bc0ab98f4b3ec515
-function _firm_end_sessions(p_user firm_users) returns void security definer set search_path="" volatility=v body_md5=5719322c63dd429456e9e4c096005cc5
+function _firm_end_sessions(p_user firm_users) returns void security definer set search_path="" volatility=v body_md5=ffe5742407941e98bb807c2b424e1bfa
 function _firm_guard_table(p_table text) returns void security invoker set search_path="" volatility=v body_md5=fdbac5fcdcc10482a2d4c7165d1e28bb
 function _firm_in_setup(p_society_id text) returns boolean security definer set search_path="" volatility=s body_md5=810087d758cfa73878ae7a6867a1cf72
 function _firm_invite_owner(p_firm_id uuid, p_email text, p_name text) returns void security definer set search_path="" volatility=v body_md5=ca4026f0f506ecd20c2082ebf258fc37
@@ -3229,7 +3232,7 @@ function _firm_link_role(p_kind text, p_setup_until timestamp with time zone, p_
 function _firm_note(p_owner firm_users, p_action text, p_target text, p_detail text) returns void security definer set search_path="" volatility=v body_md5=2a144b73626eb6f984b25563d55d3cb4
 function _firm_open_needs_terms() returns trigger security definer set search_path="" volatility=v body_md5=a81d8ab8c55c33e73622528f9e187aa4
 function _firm_open_society() returns text security definer set search_path="" volatility=s body_md5=456e0c02ba30f2ca180a156f0f4b1c08
-function _firm_owner() returns firm_users security definer set search_path="" volatility=s body_md5=c9e1b087ff4b88c5a4012952eb14763a
+function _firm_owner() returns firm_users security definer set search_path="" volatility=s body_md5=5a528d03de7707ddc874208380b0e227
 function _firm_pick(p jsonb, p_keys text[]) returns jsonb security invoker set search_path="" volatility=i body_md5=13358971c980239daf8c084293eb7ab4
 function _firm_pilot_end(p_society_id text) returns timestamp with time zone security definer set search_path="" volatility=s body_md5=7fe7cae75cdb6156c673f0b2ba019f8a
 function _firm_pilot_touch() returns trigger security definer set search_path="" volatility=v body_md5=8917e0dc8a6eff5aac3c634f1b23d660
@@ -3240,15 +3243,16 @@ function _firm_refuse_delete_unless_unfinished() returns trigger security define
 function _firm_refuse_opening() returns trigger security definer set search_path="" volatility=v body_md5=d290adfdb677f3c1e719864dfcec406c
 function _firm_refuse_view_only() returns trigger security definer set search_path="" volatility=v body_md5=43b7da924801500e2516bd22637303b2
 function _firm_send_invite(p_link_id uuid) returns void security definer set search_path="" volatility=v body_md5=c8ed880cb3e4af5f5ba628bf8c84c6a0
-function _firm_session_society(p_email text, p_session text) returns TABLE(society_id text, role text) security definer set search_path="" volatility=s body_md5=b4619d22cdb3295ca64eb6996f52cac5
-function _firm_signed_in() returns firm_users security definer set search_path="" volatility=s body_md5=80887da17758120d7cf886148a9866ce
+function _firm_session_ok(p_user firm_users, p_session text) returns boolean security definer set search_path="" volatility=s body_md5=88addbf0f6dea679f40c6b9536d72e89
+function _firm_session_society(p_email text, p_session text) returns TABLE(society_id text, role text) security definer set search_path="" volatility=s body_md5=9a7bdcb55a43d25d8f762e8a77c30d02
+function _firm_signed_in() returns firm_users security definer set search_path="" volatility=s body_md5=8603c4578b832d385f3596a5080e2d68
 function _firm_society_admin() returns TABLE(society_id text, name text, email text) security definer set search_path="" volatility=s body_md5=c2d52818f2a444895ed2a8c701573743
 function _firm_staff_invite_by(p_token text) returns firm_staff_invites security definer set search_path="" volatility=s body_md5=e08cc49e14eecf90aef96556a4a69709
 function _firm_staff_limit() returns integer security invoker set search_path="" volatility=i body_md5=68c02e318f650f5efb78cbfa1c972995
 function _firm_staff_of(p_owner firm_users, p_user_id uuid) returns firm_users security definer set search_path="" volatility=s body_md5=370ec63589c1d230acb0d120e1ec79c0
 function _firm_staff_used(p_firm_id uuid) returns integer security definer set search_path="" volatility=s body_md5=b92f5bd720b2bfeace18c3e4ac817fb5
 function _firm_terms_ok(p_firm_id uuid) returns boolean security definer set search_path="" volatility=s body_md5=fdfe32bd03e700086811e16745657ac3
-function _firm_user() returns firm_users security definer set search_path="" volatility=s body_md5=c62450afd956de32d81c61077dfc8712
+function _firm_user() returns firm_users security definer set search_path="" volatility=s body_md5=abac0e0a44953178680cfaf52ca7c9d6
 function _firm_user_link(p_user firm_users, p_society_id uuid) returns firm_society_links security definer set search_path="" volatility=v body_md5=9a6d19a97083df4cfd3ee8c277e68027
 function _fy_balances(p_sid text, p_as_of date) returns TABLE(account_id text, net bigint) security definer set search_path=public volatility=s body_md5=d12457e193eda26e9a96ada58fe6c148
 function _fy_close_post(p_sid text, p_no text, p_date date, p_narration text, p_ref text, p_legs jsonb, p_by text) returns text security definer set search_path=public volatility=v body_md5=328fa54a9cbd76e36f688dc78e8fe829
@@ -3350,7 +3354,7 @@ function complete_outbox(p_id uuid, p_ok boolean, p_provider_id text, p_error te
 function compliance_reminder_targets() returns TABLE(society_id text, society_name text, state text, tan boolean, gstin boolean, has_employees boolean, filed_ids text[]) security definer set search_path=public volatility=s body_md5=8e5302f6346073ca367123d781c6f2a6
 function confirm_email_verification(p_token text) returns jsonb security definer set search_path=public, extensions volatility=v body_md5=2b85b55ee16c6e3acaeb884e03199969
 function current_user_society_ids() returns SETOF text security definer set search_path=public volatility=s body_md5=1aae62a629eeb76150526899d62487bc
-function custom_access_token_hook(event jsonb) returns jsonb security definer set search_path=public volatility=s body_md5=29212d2ff2806c5673c094d8208d2891
+function custom_access_token_hook(event jsonb) returns jsonb security definer set search_path=public volatility=s body_md5=bf420333dc0daae04df6f1a914ff0061
 function edit_voucher(p_voucher jsonb, p_lines jsonb, p_producer text) returns jsonb security definer set search_path="" volatility=v body_md5=c407101d7e87c5c381ba0e2f57746864
 function email_health() returns jsonb security definer set search_path=public volatility=s body_md5=dacc31e8a9b1b4dadaac2f6db74659ac
 function email_unsubscribe_token(p_email text) returns text security definer set search_path=public, extensions volatility=v body_md5=04c721448d6bf6e63a35dd467a6155d8
@@ -3368,6 +3372,7 @@ function firm_close_society() returns void security definer set search_path="" v
 function firm_create_society(p_society_id uuid, p_society jsonb, p_settings jsonb, p_accounts jsonb, p_bearer_name text, p_bearer_email text) returns jsonb security definer set search_path="" volatility=v body_md5=b18792bcf1554f780cb942670c8bc23c
 function firm_invite_resend(p_society_id uuid, p_bearer_email text, p_bearer_name text) returns jsonb security definer set search_path="" volatility=v body_md5=2d2a46b6a71373e805fd2145044765d2
 function firm_mark_filed(p_society_id uuid, p_item_id text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=fee087a70a7cd9d34deaeabf949d1cd0
+function firm_mfa_disable(p_code text) returns boolean security definer set search_path="" volatility=v body_md5=5bffe9c0c31cebe5225a475c2cab9374
 function firm_mfa_enroll(p_secret text, p_code text) returns boolean security definer set search_path=public, extensions volatility=v body_md5=af9a526540d706c886b10a101ced8cd3
 function firm_mfa_gen_recovery(p_code text) returns text[] security definer set search_path=public, extensions volatility=v body_md5=a1eb9f5b6b6bd90a7818736baf6c4f60
 function firm_mfa_verify(p_code text) returns boolean security definer set search_path=public, extensions volatility=v body_md5=a661109f93d329087ec6a34ebb663e1b
@@ -3375,15 +3380,15 @@ function firm_mfa_verify_recovery(p_code text) returns boolean security definer 
 function firm_month_tick(p_society_id uuid, p_month text, p_item text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=2edd02c272248c9d03a9725bfcd5d52c
 function firm_month_view(p_society_id uuid, p_month text) returns jsonb security definer set search_path="" volatility=v body_md5=729e1ea9965377bee3f273d9c8d14f10
 function firm_my_desk() returns jsonb security definer set search_path="" volatility=s body_md5=252cac1153021c10b17ec3c6cd69f5d5
-function firm_my_societies() returns TABLE(society_id text, society_name text, kind text) security definer set search_path="" volatility=s body_md5=ccf9cc66ae97287aef8682148e6c1717
-function firm_my_status() returns jsonb security definer set search_path="" volatility=s body_md5=1e0f4d743d1f09a484d30e954d53b95e
-function firm_open_society(p_society_id text) returns jsonb security definer set search_path="" volatility=v body_md5=da63ec6c9e20e634c594f435a45389ca
+function firm_my_societies() returns TABLE(society_id text, society_name text, kind text) security definer set search_path="" volatility=s body_md5=4a0322c03ae5c9ba4ffb0233f3653f24
+function firm_my_status() returns jsonb security definer set search_path="" volatility=s body_md5=d7dd8f794ac8a348f13acc932a09cc0a
+function firm_open_society(p_society_id text) returns jsonb security definer set search_path="" volatility=v body_md5=ddc021f4f884a6466435766150c16f4f
 function firm_request_add(p_society_id uuid, p_body text) returns jsonb security definer set search_path="" volatility=v body_md5=3b07b175781fbb657306b5f3cf08d3a9
 function firm_request_close(p_society_id uuid, p_id uuid) returns jsonb security definer set search_path="" volatility=v body_md5=b0a9f56b75c3849c07164c64489818d3
 function firm_request_list(p_society_id uuid) returns jsonb security definer set search_path="" volatility=v body_md5=a53981d25aab05e6bb18b79755f2fd67
 function firm_society_overview() returns jsonb security definer set search_path="" volatility=s body_md5=ace9eeb992f1fa2b1112f0592c52ffeb
 function firm_staff_invite(p_name text, p_email text) returns jsonb security definer set search_path="" volatility=v body_md5=b3120a6da2bf9efd5b2bdaaeeb34646b
-function firm_staff_invite_accept(p_token text, p_name text, p_password text) returns jsonb security definer set search_path="" volatility=v body_md5=3c8aa1815064a562351362166fd89a68
+function firm_staff_invite_accept(p_token text, p_name text, p_password text) returns jsonb security definer set search_path="" volatility=v body_md5=f34d5864d0e766e1a7e0c3eecaf2c5c4
 function firm_staff_invite_cancel(p_invite_id uuid) returns jsonb security definer set search_path="" volatility=v body_md5=4d670f412ed49b7e5096a6224ecf4a40
 function firm_staff_invite_read(p_token text) returns jsonb security definer set search_path="" volatility=s body_md5=96d11074b18af393303ff78f2389d95d
 function firm_staff_list() returns jsonb security definer set search_path="" volatility=s body_md5=b7d933c4f47e14cc2756a11e1600d297

@@ -9331,6 +9331,16 @@ export type Database = {
       _firm_pick: { Args: { p: Json; p_keys: string[] }; Returns: Json }
       _firm_pilot_end: { Args: { p_society_id: string }; Returns: string }
       _firm_send_invite: { Args: { p_link_id: string }; Returns: undefined }
+      _firm_session_ok: {
+        Args: {
+          p_session: string
+          p_user: Omit<
+            Database["public"]["Tables"]["firm_users"]["Row"],
+            Database["public"]["Tables"]["firm_users"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _firm_session_society: {
         Args: { p_email: string; p_session: string }
         Returns: {
@@ -10289,6 +10299,7 @@ export type Database = {
         Args: { p_item_id: string; p_on: boolean; p_society_id: string }
         Returns: Json
       }
+      firm_mfa_disable: { Args: { p_code: string }; Returns: boolean }
       firm_mfa_enroll: {
         Args: { p_code: string; p_secret: string }
         Returns: boolean

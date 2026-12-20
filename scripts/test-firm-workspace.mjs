@@ -195,6 +195,18 @@ ok('220 down gives back the claim_outbox of 214', fn(down10, 'claim_outbox') ===
 ok('a mail that fails does not lose the application, and the address comes from platform_admins', /exception when others then/.test(fn(up10, '_firm_application_mail')) && /from public\.platform_admins/.test(fn(up10, '_firm_application_mail')));
 ok('the mail carries no phone and no email of the applicant', !/new\.(phone|email)/.test(fn(up10, '_firm_application_mail')));
 
+// ── migration 221: 2FA is optional for a firm, and suggested ──
+const up11 = read('supabase/migrations/221_firm_2fa_optional.sql'), down11 = read('supabase/migrations/221_firm_2fa_optional_down.sql');
+const gates11 = ['_firm_session_society', 'firm_open_society', 'firm_my_societies', '_firm_user', '_firm_owner', '_firm_signed_in'];
+ok('every firm gate asks the one session rule, and none asks for 2FA by itself', gates11.every((f) => fn(up11, f).includes('public._firm_session_ok(') && !/mfa_enabled|mfa_verified_sessions/.test(fn(up11, f))));
+ok('a token whose 2FA state cannot be read owes a code', /\(is_firm and coalesce\(firm_mfa, true\)\)/.test(fn(up11, 'custom_access_token_hook')) && /pending := em is not null;/.test(fn(up11, 'custom_access_token_hook')));
+ok('a cut-off also ends sessions without 2FA', /set mfa_reset_at = now\(\)/.test(fn(up11, '_firm_end_sessions')));
+ok('221 down gives back 218 and 219', ['_firm_user', '_firm_owner', '_firm_signed_in'].every((f) => fn(down11, f) === fn(up8, f)) && fn(down11, 'firm_staff_invite_accept') === fn(up9, 'firm_staff_invite_accept'));
+ok('a firm password: 8 characters, on the server and in the form', /< 8 then/.test(fn(up11, 'firm_staff_invite_accept')) && read('src/pages/FirmInvite.tsx').includes('minLength={8}') && LINKS.includes("case 'firm_password_short'"));
+const two = read('src/components/firm/FirmTwoFactor.tsx');
+ok('2FA is suggested with both links to Google Authenticator', two.includes('id=com.google.android.apps.authenticator2') && two.includes('/google-authenticator/id388497605') && /suggest2fa=\{!view\.mfaEnabled\}/.test(read('src/pages/FirmHome.tsx')));
+ok('no firm text still says 2FA is required', [read('src/pages/FirmInvite.tsx'), read('src/pages/FirmHome.tsx'), read('supabase/functions/_shared/email-outbox.mjs'), read('src/content/help/index.ts'), read('src/content/help/en/part2.ts')].every((s) => !/2FA (ज़रूरी है|is required|लगाना होगा)|must set up 2FA/.test(s)));
+
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');
 ok('trash buttons are hidden from a firm, unsaved form lines are not', /\[data-firm\] button:has\(\.lucide-trash2[^{]*:not\(\[data-unsaved-row\]\)/.test(css) && /\[data-firm\] button\[data-delete\]/.test(css) && /toggleAttribute\('data-firm', isFirm\)/.test(read('src/components/firm/FirmGuard.tsx')));

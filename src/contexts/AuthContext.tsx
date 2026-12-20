@@ -320,7 +320,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           // This page loaded with another society (or role) in mind — start it again with the right one.
           if (!stored?.firm || stored.societyId !== open.societyId || stored.role !== open.role) { window.location.reload(); return; }
           setIsFirmLogin(true);
-          setUser({ id: email!, name: next.name, email: email!, role: open.role as UserRole, societyId: open.societyId, mfaEnabled: true, firm: next.firm });
+          setUser({ id: email!, name: next.name, email: email!, role: open.role as UserRole, societyId: open.societyId, mfaEnabled: status!.mfaEnabled, firm: next.firm });
           return;
         }
         // SEC-03: a stored session that still owes a 2FA code (e.g. the page was reloaded mid-challenge)
