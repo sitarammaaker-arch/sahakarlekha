@@ -1,5 +1,4 @@
 /** The owner's pages: the four calls of migration 222. Every one is checked on the server (is_platform_admin). */
-import { dbRowAs } from '@/lib/dbRow';
 import { getSupabase } from '@/lib/supabaseLazy';
 import type { CallReason, CallResult, OwnerBoard } from './board';
 
@@ -21,7 +20,7 @@ export const noteCall = (societyId: string, reason: CallReason, result: CallResu
 export interface Health { level: 'ok' | 'warn' | 'alert'; backup_stale_24h?: number | null; integrity_errors_6h?: number | null }
 /** The reading behind the alert mails (192). null = not read. */
 export async function readHealth(): Promise<Health | null> {
-  try { const { data, error } = await (await getSupabase()).rpc('admin_email_health'); return error ? null : dbRowAs<Health | null>(data); } catch { return null; }
+  try { const { data, error } = await (await getSupabase()).rpc('admin_email_health'); return error ? null : (data as Health | null); } catch { return null; }
 }
 export const ownerErrorText = (e: string, L: (hi: string, en: string) => string): string =>
   e === 'not_ready' ? L('यह पन्ना अभी database में चालू नहीं है (migration 222)।', 'This page is not switched on in the database yet (migration 222).')
