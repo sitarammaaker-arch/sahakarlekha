@@ -173,7 +173,8 @@ export const TEMPLATES = {
       subjectEn: 'Your firm account is approved',
       lines: [
         [`सहकार लेखा (accounting software) पर "${firm}" का खाता मंज़ूर हो गया है। आप इसके मालिक हैं।`, `The account of "${firm}" on SahakarLekha (accounting software) is approved. You are its owner.`],
-        ['नीचे के बटन से अपना password बनाएँ, फिर फ़ोन की authenticator app से 2FA लगाएँ और शर्तें मंज़ूर करें।', 'Use the button below to set your password, then set up 2FA with an authenticator app on your phone and accept the terms.'],
+        ['नीचे के बटन से अपना password बनाएँ और शर्तें मंज़ूर करें।', 'Use the button below to set your password, then accept the terms.'],
+        ['सलाह: login के बाद Google Authenticator app से 2FA भी लगा लें। App का link वहीं मिलेगा।', 'We suggest setting up 2FA with the Google Authenticator app after signing in. The link to the app is there.'],
       ],
       button: { href: `${base(appUrl)}/firm-invite?token=${token}`, hi: 'Login बनाएँ', en: 'Create login' },
       foot: ['यह link 7 दिन चलेगा। इसे किसी को न भेजें। अगर आपने आवेदन नहीं किया था, तो इस ईमेल को छोड़ दें।', 'The link works for 7 days. Do not forward it to anyone. If you did not apply, ignore this email.'],
@@ -184,8 +185,8 @@ export const TEMPLATES = {
       lines: [
         [`${by} ने आपको सहकार लेखा (accounting software) पर "${firm}" के staff में जोड़ा है।`,
           `${by} added you to the staff of "${firm}" on SahakarLekha (accounting software).`],
-        ['नीचे के बटन से अपना password बनाएँ। पहली बार login करने पर फ़ोन की authenticator app से 2FA लगाना होगा।',
-          'Use the button below to set your password. At the first login you must set up 2FA with an authenticator app on your phone.'],
+        ['नीचे के बटन से अपना password बनाएँ। सलाह: login के बाद Google Authenticator app से 2FA भी लगा लें। App का link वहीं मिलेगा।',
+          'Use the button below to set your password. We suggest setting up 2FA with the Google Authenticator app after signing in. The link to the app is there.'],
       ],
       button: { href: `${base(appUrl)}/firm-invite?token=${token}`, hi: 'Login बनाएँ', en: 'Create login' },
       foot: ['यह link 7 दिन चलेगा। इसे किसी को न भेजें। अगर आप इस firm में काम नहीं करते, तो इस ईमेल को छोड़ दें।',

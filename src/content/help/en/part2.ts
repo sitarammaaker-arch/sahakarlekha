@@ -441,9 +441,10 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
     title: 'How a firm handles many societies with one login',
     estTime: '5 min',
     tldr: 'In the firm login, "Today" shows the dates of all societies → press a society\'s name and "Open the society" → work → "Change society" at the top. The owner invites people with "Add staff" and decides who works in which society. This feature is still on trial with a few selected firms.',
-    prerequisites: ['A firm account: apply with "Ask for a firm account" on the sign-in page; after approval the link comes by mail', 'An app such as Google Authenticator on your phone, because 2FA is required'],
+    prerequisites: ['A firm account: apply with "Ask for a firm account" on the sign-in page; after approval the link comes by mail'],
     steps: [
-      'Sign in with the firm email and enter the **6-digit code** from the app. The first time, scan the QR to set up 2FA, and write down the recovery codes and keep them safe. Then the owner reads the terms and presses **"I accept"**; no paper is needed.',
+      'Sign in with the firm email and password. The first time, the owner reads the terms and presses **"I accept"**; no paper is needed.',
+      'We suggest: press **"Set up 2FA"**, scan the QR with the Google Authenticator app ([Android](https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2), [iPhone](https://apps.apple.com/in/app/google-authenticator/id388497605)) and write down the recovery codes and keep them safe. It is not required, but after it nobody can open your societies by knowing the password alone.',
       'The **"Today"** page shows the TDS, GST, PF, ESI, income-tax and audit dates of all societies together. Red means over, orange means within 7 days. Below it are 6 months of vouchers, waiting approvals and open objections of each society.',
       'When the work is done, press that date. It is marked **"Filed"** in the society\'s compliance calendar, under your name.',
       'To finish a month, press a society\'s name and open **"Close a month"**. The software itself checks waiting approvals, the Trial Balance, the bank reconciliation and that month\'s dates. You check the other three points and tick them.',
@@ -463,7 +464,7 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
       { q: 'Why does a society show no dates?', a: 'TDS dates need the TAN, GST dates the GSTIN, and PF and ESI dates an active employee on record. Unmarked dates from before the firm was linked are shown apart when you press the society.' },
       { q: 'Does "Close a month" lock the books?', a: 'No. It is the firm\'s own list. Nothing changes in the society\'s books.' },
       { q: 'What if a staff member leaves?', a: 'Press "Switch off". They lose every society right away. The entries they made remain.' },
-      { q: 'What if a staff member loses the phone?', a: 'With a recovery code they can still sign in. Without one, the owner presses "Start 2FA over"; the staff member then logs out, signs in with the password and sets up 2FA on the new phone.' },
+      { q: 'What if a staff member loses the phone?', a: 'With a recovery code they can still sign in. Without one, the owner presses "Remove 2FA"; the staff member then logs out, signs in with the password and sets up 2FA on the new phone under "Security".' },
       { q: 'How many staff can a firm have?', a: 'Up to 10 for now. Invitations that were sent count too.' },
     ],
     troubleshooting: [

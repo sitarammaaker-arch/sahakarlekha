@@ -152,6 +152,7 @@ export function linkErrorText(error: string): string {
     case 'answer_empty': return tr('जवाब लिखें या फ़ोटो जोड़ें।', 'Write an answer or add a photo.');
     case 'answer_long': return tr('जवाब 1000 अक्षर से छोटा रखें।', 'Keep the answer under 1000 letters.');
     case 'nothing': case 'bad_link': return tr('यह link अब काम का नहीं है। 7 दिन पूरे हो गए, नया न्योता भेजा गया, या इसे इस्तेमाल कर लिया गया है। Firm से नया न्योता मँगाएँ, या login करें।', 'This link no longer works. Seven days have passed, a newer invitation was sent, or it was already used. Ask the firm for a new one, or sign in.');
+    case 'firm_password_short': return tr('पासवर्ड कम से कम 8 अक्षर का रखें।', 'The password must have at least 8 characters.');
     case 'password_short': return tr('पासवर्ड कम से कम 6 अक्षर का रखें।', 'The password must have at least 6 characters.');
     case 'choose_firm': return tr('चुनें कि firm को रखना है या नहीं।', 'Choose whether to keep the firm.');
     case 'firm_session': return tr('इस browser में firm का login खुला है। न्योता सिर्फ़ पदाधिकारी स्वीकार कर सकता है। पहले logout करें।', 'A firm is signed in on this browser. Only the office-bearer can accept the invitation. Please sign out first.');

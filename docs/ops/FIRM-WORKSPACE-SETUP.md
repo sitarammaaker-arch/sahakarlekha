@@ -83,7 +83,8 @@ Firm किस समिति में कौन-सा निशान लग
    delete from public.mfa_verified_sessions where email = '<मालिक का ईमेल>';
    commit;
    ```
-   फिर मालिक logout करके password से login करे और नए फ़ोन पर 2FA लगाए।
+   फिर मालिक logout करके password से login करे और "सुरक्षा" में नए फ़ोन पर 2FA लगाए।
+   Migration 221 से 2FA मर्ज़ी का है (पन्ना सलाह देता है)। जिसने लगाया है, वह app के कोड से खुद बंद भी कर सकता है।
 
 Firm के मालिक ने staff के साथ क्या किया, यह देखना:
 ```sql

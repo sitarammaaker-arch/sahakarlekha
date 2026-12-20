@@ -1,5 +1,5 @@
 /**
- * /firm after 2FA: the day's work of the whole firm (migration 216). What is late comes first, then the dates of every
+ * /firm after sign-in: the day's work of the whole firm (migration 216). What is late comes first, then the dates of every
  * society on one board, the societies themselves and, for the owner, who holds how much. Counts and dates only.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,25 +20,31 @@ import { FirmDesk } from './FirmDesk';
 import { FirmSocieties } from './FirmSocieties';
 import { FirmSocietyPanel } from './FirmSocietyPanel';
 import { FirmStaff } from './FirmStaff';
+import { FirmMfaAdvice } from './FirmTwoFactor';
 
 type Tab = 'work' | 'add' | 'staff' | 'safety';
 type Key = 'late' | 'soon' | 'pending' | 'idle';
 const NOBODY = 'nobody';
+/** "Later" on the 2FA suggestion, until this sign-in ends. */
+const LATER = 'firm-2fa-later';
 
 interface Props {
   status: FirmStatus; societies: SocietySummary[]; listError: string; busy: boolean;
   onOpen: (s: SocietySummary, to?: string) => void; onReload: () => void; onSignOut: () => void;
-  /** the recovery-code section, which FirmHome owns */
-  safety: React.ReactNode; startOnSafety: boolean;
+  /** the Security tab, which FirmHome owns */
+  safety: React.ReactNode;
+  /** 221: this login has no 2FA; suggest it on the first page */
+  suggest2fa: boolean;
 }
 
-export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, busy, onOpen, onReload, onSignOut, safety, startOnSafety }) => {
+export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, busy, onOpen, onReload, onSignOut, safety, suggest2fa }) => {
   const { language } = useLanguage();
   const L = (hi: string, en: string) => (language === 'hi' ? hi : en);
   const owner = status.role === 'owner';
   const today = todayStr();
   const phone = useIsMobile();
-  const [tab, setTab] = useState<Tab>(startOnSafety ? 'safety' : 'work');
+  const [tab, setTab] = useState<Tab>('work');
+  const [later, setLater] = useState(() => { try { return sessionStorage.getItem(LATER) === status.email; } catch { return false; } });
   const [view, setView] = useState<'line' | 'list' | null>(null);
   const [key, setKey] = useState<Key | null>(null);
   const [who, setWho] = useState('');
@@ -140,7 +146,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
         <div className="mx-auto max-w-[1240px] px-4 sm:px-8">
           <div className="flex items-center justify-between gap-3 pt-4">
             <div className="min-w-0"><p className="truncate text-lg font-semibold">{status.firmName}</p><p className="truncate text-sm opacity-80">{status.name} · {status.email}</p></div>
-            <Button variant="ghost" className="h-11 shrink-0 gap-2 hover:bg-white/10 hover:text-white" onClick={onSignOut}><LogOut className="h-4 w-4" />{L('लॉगआउट', 'Logout')}</Button>
+            <Button variant="ghost" className="h-11 shrink-0 gap-2 hover:bg-white/10 hover:text-white" onClick={() => { try { sessionStorage.removeItem(LATER); } catch { /* nothing kept */ } onSignOut(); }}><LogOut className="h-4 w-4" />{L('लॉगआउट', 'Logout')}</Button>
           </div>
           <nav aria-label={L('Firm के पन्ने', 'Firm pages')} className="-mx-1 mt-3 flex gap-1 overflow-x-auto p-1">
             {tabs.map(([t, label]) => <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)} className={`h-11 shrink-0 rounded-md px-3 ${tab === t ? 'bg-sidebar-accent font-semibold' : 'opacity-90 hover:bg-white/10'}`}>{label}</button>)}
@@ -165,6 +171,7 @@ export const FirmDashboard: React.FC<Props> = ({ status, societies, listError, b
       </header>
 
       <main className={`mx-auto max-w-[1240px] px-4 pb-16 sm:px-8 ${tab === 'work' ? '-mt-24' : 'pt-8'}`}>
+        {tab === 'work' && suggest2fa && !later && <FirmMfaAdvice onSetup={() => { setTab('safety'); window.scrollTo(0, 0); }} onLater={() => { setLater(true); try { sessionStorage.setItem(LATER, status.email); } catch { /* hidden until a reload */ } }} />}
         {tab === 'work' && !ready && (
           <div className="mb-4 space-y-3 rounded-xl border bg-card p-5 shadow-lg">
             <p role="alert" className="text-destructive">{status.accessOn ? listError : L('Firm की पहुँच अभी रोकी गई है। समितियों का डेटा सुरक्षित है। थोड़ी देर बाद देखें या सहकार लेखा support से बात करें।', 'Firm access is paused for now. The societies\' data is safe. Please check later or contact SahakarLekha support.')}</p>

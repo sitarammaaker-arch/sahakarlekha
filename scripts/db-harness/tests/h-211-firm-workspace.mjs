@@ -92,10 +92,9 @@ await inRollback(async (tx) => {
   ok('one firm cannot both write and audit one society', /one_live/.test(msg(r)), msg(r));
 
   let t0 = await token(F, S1);
-  ok('a firm login without 2FA: pending, no role, no society', t0.firm_user === true && t0.mfa_pending === true && !t0.user_role && !t0.firm_society_id, JSON.stringify(t0));
+  ok('a firm login without 2FA: no code owed (221), no role, no society', t0.firm_user === true && t0.mfa_pending === false && !t0.user_role && !t0.firm_society_id, JSON.stringify(t0));
   await be(t0, A);
-  r = await tx.attempt('select * from public.firm_my_societies()'); ok('… and it sees no society', r.ok && r.rowCount === 0, msg(r));
-  r = await tx.attempt('select public.firm_open_society($1)', [A]); ok('… and opens none', /firm_not_signed_in/.test(msg(r)), msg(r));
+  r = await tx.attempt('select * from public.firm_my_societies()'); ok('… and it sees no society while the switch is off', r.ok && r.rowCount === 0, msg(r));
   r = await tx.attempt('select public.firm_mfa_enroll($1, $2) v', [SECRET, '000000']); ok('a wrong first code does not enrol', r.ok && r.rows[0].v === false, msg(r));
   r = await tx.attempt('select public.firm_mfa_enroll($1, $2) v', [SECRET, totp(SECRET)]); ok('first enrolment with the right code', r.ok && r.rows[0].v === true, msg(r));
   await owner();
@@ -372,7 +371,7 @@ await inRollback(async (tx) => {
   await tx.query('rollback to savepoint broken');
   // 217, 216, 214 and 212 build on 211: undone first, applied again after it.
   const sql = (f) => readFileSync(resolve(ROOT, 'supabase/migrations', f), 'utf8').replace(/^\s*(begin|commit);\s*$/gm, '');
-  await owner(); await tx.query(sql('219_firm_applications_down.sql')); await tx.query(sql('218_firm_terms_down.sql')); await tx.query(sql('217_firm_month_and_requests_down.sql')); await tx.query(sql('216_firm_dashboard_down.sql')); await tx.query(sql('214_firm_staff_and_overview_down.sql')); await tx.query(sql('212_firm_links_and_invites_down.sql')); await tx.query(sql('211_firm_workspace_down.sql'));
+  await owner(); await tx.query(sql('221_firm_2fa_optional_down.sql')); await tx.query(sql('220_firm_application_mail_down.sql')); await tx.query(sql('219_firm_applications_down.sql')); await tx.query(sql('218_firm_terms_down.sql')); await tx.query(sql('217_firm_month_and_requests_down.sql')); await tx.query(sql('216_firm_dashboard_down.sql')); await tx.query(sql('214_firm_staff_and_overview_down.sql')); await tx.query(sql('212_firm_links_and_invites_down.sql')); await tx.query(sql('211_firm_workspace_down.sql'));
   const prev = await capture();
   const keys = Object.keys(after), diff = keys.filter((k) => JSON.stringify(after[k]) !== JSON.stringify(prev[k]));
   ok(`${keys.length} results for 8 logins (tokens, helpers, read/update/delete on every table) are identical`, diff.length === 0, '\n      ' + diff.slice(0, 15).map((k) => `${k}: before ${JSON.stringify(prev[k])} after ${JSON.stringify(after[k])}`).join('\n      '));
@@ -389,7 +388,7 @@ await inRollback(async (tx) => {
     return { read: await run('select count(amount) from public.vouchers'), page: await run(`select * from public.vouchers order by id limit 1000`), write: await run(`update public.members set name = name where id like 'big-12%' and length(id) = 8`), login: (await owner(), await run(`select public.custom_access_token_hook('{"claims":{"email":"${mail('acc')}","session_id":"x"}}'::jsonb) from generate_series(1, 200)`)) };
   };
   await time(); const t1 = await time();
-  await owner(); await tx.query(sql('211_firm_workspace.sql')); await tx.query(sql('212_firm_links_and_invites.sql')); await tx.query(sql('214_firm_staff_and_overview.sql')); await tx.query(sql('216_firm_dashboard.sql')); await tx.query(sql('217_firm_month_and_requests.sql')); await tx.query(sql('218_firm_terms.sql')); await tx.query(sql('219_firm_applications.sql')); await tx.query('delete from public.firm_terms');
+  await owner(); await tx.query(sql('211_firm_workspace.sql')); await tx.query(sql('212_firm_links_and_invites.sql')); await tx.query(sql('214_firm_staff_and_overview.sql')); await tx.query(sql('216_firm_dashboard.sql')); await tx.query(sql('217_firm_month_and_requests.sql')); await tx.query(sql('218_firm_terms.sql')); await tx.query(sql('219_firm_applications.sql')); await tx.query(sql('220_firm_application_mail.sql')); await tx.query(sql('221_firm_2fa_optional.sql')); await tx.query('delete from public.firm_terms');
   await time(); const t2 = await time();
   for (const k of Object.keys(t1)) ok(`${k}: ${t1[k].toFixed(1)} ms before, ${t2[k].toFixed(1)} ms after`, t2[k] <= t1[k] * 1.5 + 3);
 });

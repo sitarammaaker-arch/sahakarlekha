@@ -1,11 +1,10 @@
 /**
- * /firm — an outside firm's login (migration 211): 2FA first, then choose one society. Nothing of any society's books is
+ * /firm — an outside firm's login (migration 211): the 2FA code if this person has set it up (221), then choose one society. Nothing of any society's books is
  * read here. Opening a society clears this browser's leftovers and reloads the whole app, so no state of the previous
  * society survives in memory.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import QRCode from 'qrcode';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,16 +12,16 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNoIndex } from '@/lib/useDocumentMeta';
-import { formatSecret, generateSecret, otpauthUri } from '@/lib/totp';
 import { setAuthSession } from '@/lib/authSession';
 import { clearSocietyStorage } from '@/lib/firm/session';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { FirmDashboard } from '@/components/firm/FirmDashboard';
 import { FirmTerms, FirmTermsRecord } from '@/components/firm/FirmTerms';
+import { FirmTwoFactor } from '@/components/firm/FirmTwoFactor';
 import { linkErrorText, readOverview, readTerms, type FirmTermsData } from '@/lib/firm/links';
 import type { SocietySummary } from '@/lib/firm/overview';
 import {
-  enrollFirmMfa, newFirmRecoveryCodes, openFirmSociety, readFirmStatus, verifyFirmMfa, verifyFirmRecovery,
+  openFirmSociety, readFirmStatus, verifyFirmMfa, verifyFirmRecovery,
   type CodeResult, type FirmStatus,
 } from '@/lib/firm/api';
 
@@ -40,18 +39,13 @@ const FirmHome: React.FC = () => {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
-  const [secret] = useState(generateSecret);
-  const [qr, setQr] = useState('');
-  const [recovery, setRecovery] = useState<string[] | null>(null);
-  const [askRecovery, setAskRecovery] = useState(false);
   const [terms, setTerms] = useState<FirmTermsData | null>(null);
 
   const load = useCallback(async () => {
     const s = await readFirmStatus();
     if (s === 'unreachable') { setView('unreachable'); return; }
     if (!s) { setView('stranger'); return; }
-    // A 2FA reset leaves this tab's token "passed" until it is renewed; the user still has to set 2FA up.
-    if (!s.mfaEnabled) s.mfaPending = true;
+    if (s.signInAgain) { setView(s); return; }   // switched off, or 2FA removed by the owner, since this sign-in
     if (s.active && !s.mfaPending) {
       const t = await readTerms();   // not answered: carry on, the server refuses by itself and the page says so
       setTerms(t.ok ? t : null);
@@ -66,12 +60,6 @@ const FirmHome: React.FC = () => {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const enrolling = typeof view === 'object' && !view.mfaEnabled;
-  const email = typeof view === 'object' ? view.email : '';
-  useEffect(() => {
-    if (enrolling) QRCode.toDataURL(otpauthUri(secret, email), { margin: 1, width: 200 }).then(setQr).catch(() => setQr(''));
-  }, [enrolling, secret, email]);
-
   if (view === 'stranger') return <Navigate to="/login" replace />;
 
   const signOut = async () => { await logout(); window.location.assign('/login'); };
@@ -80,18 +68,9 @@ const FirmHome: React.FC = () => {
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError('');
-    const first = enrolling;
-    const r: CodeResult = first ? await enrollFirmMfa(secret, code) : useRecovery ? await verifyFirmRecovery(code) : await verifyFirmMfa(code);
-    if (r === 'ok') { setCode(''); setUseRecovery(false); if (first) setAskRecovery(true); await load(); }
-    else setError(r === 'unreachable' ? unreachable : r === 'sign-in-again' ? L('आपका 2FA दोबारा शुरू किया गया है। ऊपर से logout करें, फिर password से login करके 2FA लगाएँ।', 'Your 2FA was reset. Log out above, sign in again with your password, then set up 2FA.') : L('गलत कोड। App में दिख रहा नया कोड डालें। 5 गलत कोशिशों पर 15 मिनट रुकना पड़ता है।', 'Wrong code. Enter the code the app shows now. After 5 wrong tries you must wait 15 minutes.'));
-    setBusy(false);
-  };
-
-  const makeRecovery = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true); setError('');
-    const codes = await newFirmRecoveryCodes(code);
-    if (codes) { setRecovery(codes); setCode(''); } else setError(L('कोड सही नहीं है, या सर्वर से जवाब नहीं मिला।', 'The code is not right, or the server did not answer.'));
+    const r: CodeResult = useRecovery ? await verifyFirmRecovery(code) : await verifyFirmMfa(code);
+    if (r === 'ok') { setCode(''); setUseRecovery(false); await load(); }
+    else setError(r === 'unreachable' ? unreachable : L('गलत कोड। App में दिख रहा नया कोड डालें। 5 गलत कोशिशों पर 15 मिनट रुकना पड़ता है।', 'Wrong code. Enter the code the app shows now. After 5 wrong tries you must wait 15 minutes.'));
     setBusy(false);
   };
 
@@ -120,32 +99,13 @@ const FirmHome: React.FC = () => {
   const codeReady = useRecovery ? code.replace(/[^a-zA-Z0-9]/g, '').length >= 8 : code.length === 6;
 
   const termsOpen = terms !== null && !terms.accepted;
-  if (typeof view === 'object' && view.active && !view.mfaPending && !termsOpen) {
-    const safety = (
-      <section className="space-y-3 rounded-lg border bg-card p-5">
-        <h2 className="font-semibold">{L('Recovery कोड', 'Recovery codes')}</h2>
-        {recovery ? (
-          <>
-            <p className="text-sm">{L('ये 8 कोड लिखकर सुरक्षित रखें। फ़ोन खोने पर हर कोड एक बार चलेगा। ये दोबारा नहीं दिखेंगे।', 'Write down these 8 codes and keep them safe. Each works once if you lose your phone. They will not be shown again.')}</p>
-            <div className="grid grid-cols-2 gap-2 font-mono text-sm">{recovery.map((c) => <code key={c} className="rounded bg-muted px-2 py-1 text-center">{c}</code>)}</div>
-          </>
-        ) : askRecovery ? (
-          <form onSubmit={makeRecovery} className="space-y-3">
-            <p className="text-sm text-muted-foreground">{L('फ़ोन खो जाए तो इन्हीं से login होगा। App में दिख रहा नया कोड डालें।', 'You will need these if you lose your phone. Enter the code the app shows now.')}</p>
-            {codeInput}
-            <Button type="submit" disabled={busy || code.length !== 6}>{L('कोड बनाएँ', 'Create codes')}</Button>
-          </form>
-        ) : (
-          <Button variant="outline" size="sm" onClick={() => setAskRecovery(true)}>{L('नए recovery कोड बनाएँ', 'Create new recovery codes')}</Button>
-        )}
-      </section>
-    );
+  if (typeof view === 'object' && view.active && !view.signInAgain && !view.mfaPending && !termsOpen) {
     return (
       <>
         <ConfirmHost />{/* this page is outside AppDataShell, which draws the dialogs of the rest of the app */}
         {error && <p role="alert" className="border-b border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">{error}</p>}
         <FirmDashboard status={view} societies={societies} listError={listError} busy={busy} onOpen={(s, to) => void open(s, to)} onReload={() => void load()}
-          onSignOut={() => void signOut()} startOnSafety={askRecovery} safety={<>{safety}{terms && <FirmTermsRecord terms={terms} />}</>} />
+          onSignOut={() => void signOut()} suggest2fa={!view.mfaEnabled} safety={<><FirmTwoFactor email={view.email} enabled={view.mfaEnabled} onChanged={load} />{terms && <FirmTermsRecord terms={terms} />}</>} />
       </>
     );
   }
@@ -176,29 +136,22 @@ const FirmHome: React.FC = () => {
           <p className="rounded-lg border bg-card p-5 text-sm">{L('यह firm login अभी बंद है। अपनी firm के मालिक या सहकार लेखा support से बात करें।', 'This firm login is switched off. Please ask your firm owner or SahakarLekha support.')}</p>
         )}
 
-        {typeof view === 'object' && view.active && view.mfaPending && (
+        {typeof view === 'object' && view.active && view.signInAgain && (
+          <p className="rounded-lg border bg-card p-5 text-sm">{L('यह login आपकी firm के मालिक ने दोबारा शुरू किया है। ऊपर से logout करें और password से फिर login करें।', 'Your firm owner has restarted this login. Log out above and sign in again with your password.')}</p>
+        )}
+
+        {typeof view === 'object' && view.active && !view.signInAgain && view.mfaPending && (
           <form onSubmit={submitCode} className="space-y-4 rounded-lg border bg-card p-5">
-            <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5 text-primary" />
-              {enrolling ? L('पहले 2FA चालू करें', 'Turn on 2FA first') : L('2FA कोड डालें', 'Enter your 2FA code')}</h2>
-            {enrolling && (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">{L('Firm का एक login कई समितियाँ खोलता है, इसलिए 2FA ज़रूरी है। Google Authenticator जैसी app में यह QR scan करें, फिर app का कोड नीचे डालें।', 'One firm login opens many societies, so 2FA is required. Scan this QR in an app such as Google Authenticator, then enter the code it shows.')}</p>
-                {qr && <img src={qr} alt="2FA QR code" width={180} height={180} className="mx-auto rounded-md border bg-white p-1" />}
-                <p className="text-xs text-muted-foreground">{L('QR न चले तो यह key app में लिखें:', 'If the QR does not work, type this key in the app:')}</p>
-                <code className="block break-all rounded-md bg-muted px-3 py-2 text-center font-mono text-sm">{formatSecret(secret)}</code>
-              </div>
-            )}
+            <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5 text-primary" />{L('2FA कोड डालें', 'Enter your 2FA code')}</h2>
             {codeInput}
             <Button type="submit" className="w-full" disabled={busy || !codeReady}>{L('आगे बढ़ें', 'Continue')}</Button>
-            {!enrolling && (
-              <button type="button" className="w-full text-sm text-primary underline" onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(''); }}>
-                {useRecovery ? L('Authenticator कोड डालें', 'Use the authenticator code') : L('फ़ोन पास नहीं? Recovery कोड डालें', 'No phone? Use a recovery code')}
-              </button>
-            )}
+            <button type="button" className="w-full text-sm text-primary underline" onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(''); }}>
+              {useRecovery ? L('Authenticator कोड डालें', 'Use the authenticator code') : L('फ़ोन पास नहीं? Recovery कोड डालें', 'No phone? Use a recovery code')}
+            </button>
           </form>
         )}
 
-        {typeof view === 'object' && view.active && !view.mfaPending && termsOpen && terms && <FirmTerms terms={terms} isOwner={view.role === 'owner'} onAccepted={() => void load()} />}
+        {typeof view === 'object' && view.active && !view.signInAgain && !view.mfaPending && termsOpen && terms && <FirmTerms terms={terms} isOwner={view.role === 'owner'} onAccepted={() => void load()} />}
       </div>
     </div>
   );
