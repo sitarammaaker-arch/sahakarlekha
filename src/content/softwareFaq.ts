@@ -10,6 +10,7 @@
 import { FAQ_CATEGORIES } from '@/content/faq';
 import { PLAN_CATALOG, TRIAL_DAYS, priceLabel } from '@/lib/plans';
 import { softwareModuleGroups } from '@/content/softwareModules';
+import { SOCIETY_TYPES_EN } from '@/content/societyTypesEn';
 
 export interface SoftwareFaqItem { qHi: string; qEn: string; aHi: string; aEn: string }
 
@@ -30,23 +31,24 @@ export function softwareFaq(slug: string, nameHi: string, nameEn: string): Softw
   const reports = groups.find((g) => g.domain === 'reports')?.items ?? [];
   const shown = reports.slice(0, 8);
   const p = PLAN_CATALOG;
+  const one = SOCIETY_TYPES_EN[slug]?.one ?? `a ${nameEn}`;   // "a dairy cooperative society", not "a Dairy Cooperative"
 
   const derived: SoftwareFaqItem[] = [
     {
       qHi: `${nameHi} के लिए SahakarLekha में क्या-क्या मिलता है?`,
-      qEn: `What does SahakarLekha give a ${nameEn}?`,
+      qEn: `What does SahakarLekha give ${one}?`,
       aHi: `समिति का प्रकार "${nameHi}" चुनने पर menu में ${total} module आते हैं: ${joinHi(groups.map((g) => `${g.hi} (${g.items.length})`))}। पूरी सूची इसी पृष्ठ पर ऊपर दी है।`,
       aEn: `When the society type is set to "${nameEn}", the menu shows ${total} modules: ${groups.map((g) => `${g.en} (${g.items.length})`).join(', ')}. The full list is on this page, above.`,
     },
     {
       qHi: `${nameHi} के लिए कौन-सी रिपोर्ट बनती हैं?`,
-      qEn: `Which reports does a ${nameEn} get?`,
+      qEn: `Which reports does ${one} get?`,
       aHi: `${joinHi(shown.map((r) => r.hi))}${reports.length > shown.length ? ` आदि — कुल ${reports.length} रिपोर्ट` : ''}। रिपोर्ट वाउचर से अपने-आप बनती हैं; अलग से कुछ भरना नहीं पड़ता।`,
       aEn: `${shown.map((r) => r.en).join(', ')}${reports.length > shown.length ? ` and more — ${reports.length} reports in all` : ''}. Reports are built from the vouchers by themselves; nothing has to be filled in separately.`,
     },
     {
       qHi: `क्या ${nameHi} के लिए दाम अलग है?`,
-      qEn: `Is the price different for a ${nameEn}?`,
+      qEn: `Is the price different for ${one}?`,
       aHi: `नहीं। दाम समिति के प्रकार पर नहीं, users की संख्या और कुछ सुविधाओं पर निर्भर है। रजिस्टर करने पर ${TRIAL_DAYS} दिन का मुफ़्त trial मिलता है; उसके बाद Starter ${priceLabel(p.starter.price)}/साल + GST, Plus ${priceLabel(p.plus.price)}/साल + GST (${p.plus.seatsLimit} users) और Pro ${priceLabel(p.pro.price)}/साल + GST (असीमित users)।`,
       aEn: `No. The price depends on the number of users and a few features, not on the society type. Registering gives a ${TRIAL_DAYS}-day free trial; after that Starter is ${priceLabel(p.starter.price)}/year + GST, Plus ${priceLabel(p.plus.price)}/year + GST (${p.plus.seatsLimit} users) and Pro ${priceLabel(p.pro.price)}/year + GST (unlimited users).`,
     },

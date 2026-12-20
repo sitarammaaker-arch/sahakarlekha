@@ -34,6 +34,7 @@ const TEMPLATE = resolve(DIST, 'index.html');
 const MANIFEST = resolve(ROOT, 'scripts', 'guide-manifest.json');
 const SOCIETY_TYPES = resolve(ROOT, 'src', 'content', 'societyTypes.tsx');
 const STATES_FILE = resolve(ROOT, 'src', 'content', 'states.ts');
+const SOCIETY_TYPES_EN_FILE = resolve(ROOT, 'src', 'content', 'societyTypesEn.ts'); // English text of the software pages
 const SOFTWARE_MODULES_FILE = resolve(ROOT, 'src', 'content', 'softwareModules.ts'); // the app's menu per society type
 const SOFTWARE_FAQ_FILE = resolve(ROOT, 'src', 'content', 'softwareFaq.ts'); // questions built from it + reused /faq answers
 const SOFTWARE_SHOTS_FILE = resolve(ROOT, 'src', 'content', 'softwareShots.ts'); // demo-society screenshots per type
@@ -83,6 +84,7 @@ const COURSE = 'सहकारी समिति लेखांकन व ऑ
 const LASTMOD = {
   guide: '2026-06-20',
   software: '2026-11-15',
+  softwareEn: '2026-12-20', // the English pages were first published then
   state: '2026-06-20',
   help: '2026-06-27',
   cookbook: '2026-06-27',
@@ -285,7 +287,7 @@ function surfaceLinksHtml(links, DATA, heading = 'और सीखें', lang 
   const en = lang === 'en';
   const parts = [];
   for (const r of links.guide || []) parts.push(`<a href="/guide/${r.slug}">${esc((en && enEntryTitle(DATA, r.slug)) || r.title)}</a>`);
-  for (const r of (links.blog || []).filter((r) => blogIsLive(DATA, r.slug))) parts.push(`<a href="/blog/${r.slug}">${esc(r.title)}</a>`);
+  for (const r of (links.blog || []).filter((r) => blogIsLive(DATA, r.slug))) parts.push(`<a href="/blog/${r.slug}">${esc((en && blogEn(DATA, r.slug)?.title) || r.title)}</a>`);
   for (const s of links.help || []) {
     const t = (DATA.help || []).find((x) => x.slug === s);
     if (t) parts.push(`<a href="/help/${s}">${esc(en && DATA.helpEn ? DATA.helpEn.localizeHelpTask(t, 'en').title : t.title)}</a>`);
@@ -330,6 +332,7 @@ async function loadData() {
     ['downloads', DOWNLOADS_FILE, null], // /downloads hub — same registry as the page
     ['hub', HUB_META_FILE, null], // L5: hub title/description + glossary description — same module as the pages
     ['society', SOCIETY_TYPES, 'SOCIETY_TYPES'],
+    ['societyEn', SOCIETY_TYPES_EN_FILE, 'SOCIETY_TYPES_EN'],
     ['softwareModules', SOFTWARE_MODULES_FILE, null], // softwareModuleGroups — the same module the live page uses
     ['softwareFaq', SOFTWARE_FAQ_FILE, null], // softwareFaq + softwareFaqLd
     ['softwareShots', SOFTWARE_SHOTS_FILE, null], // softwareShots — demo-society screens per type
@@ -1761,6 +1764,8 @@ function englishTwin(hp, DATA) {
     return { page: { ...base, title: m.title, description: m.description,
       body: shell({ lang: 'en', crumbs, current: h1, html: `<h1>${esc(h1)}</h1><p>${esc(m.description)}</p>` + html }) } };
   }
+  if (p === '/software') return softwareHubEn(base, DATA);
+  if (p.startsWith('/software/')) return softwareTypeEn(base, p.slice('/software/'.length), DATA);
   if (p.startsWith('/guide/quiz/')) return { skip: 'quiz titles and questions exist only in Hindi (guide/quizzes.ts)' };
 
   // ---- guide ----
@@ -1805,6 +1810,60 @@ function englishTwin(hp, DATA) {
   if (p === '/glossary') return glossaryHubEn(base, hp, DATA);
   if (p.startsWith('/glossary/')) return glossaryTermEn(base, hp, DATA);
   return { skip: 'no English builder for this path' };
+}
+
+/* /en/software and /en/software/<type> — same modules and wording as the live page's English branch (SoftwareLanding.tsx).
+   Prices are the public plans of src/lib/plans.ts; test:software-pages compares them. */
+const SOFTWARE_PRICE_HTML_EN =
+  `<h2>Price and trial</h2>` +
+  `<p>Registering gives you a 30-day free trial. After that: Starter ₹2,999/year + GST, Plus ₹6,999/year + GST (6 users) and Pro ₹14,999/year + GST (unlimited users). Every report is included in every plan. <a href="/pricing">See all plans</a>.</p>`;
+
+function softwareHubEn(base, DATA) {
+  const m = DATA.pageMetaEn && DATA.pageMetaEn.software;
+  const types = DATA.society || [], en = DATA.societyEn || {};
+  if (!m || !types.length) return { skip: 'pageMetaEn.software or societyTypes not loaded' };
+  return { page: { ...base, lastmod: LASTMOD.softwareEn, title: m.title, description: m.description,
+    jsonLd: [enCrumb([{ name: 'Software', path: '/software' }])],
+    body: shell({ lang: 'en', current: 'Software',
+      html:
+        `<h1>Accounting software for every type of cooperative society</h1>` +
+        `<p>Choose your society type — a chart of accounts (COA), reports and compliance tailored to each type.</p><ul>` +
+        types.filter((t) => en[t.slug]).map((t) => `<li><a href="/software/${t.slug}">${esc(t.nameEn)}</a> — ${esc(en[t.slug].intro)}</li>`).join('') +
+        `</ul>` + SOFTWARE_PRICE_HTML_EN +
+        ((DATA.states || []).length ? `<h2>By state (pages in Hindi)</h2><ul>${DATA.states.map((s) => `<li><a href="/cooperative-software/${s.slug}">${esc(s.nameEn)}</a></li>`).join('')}</ul>` : '') +
+        registerCtaEn() }) } };
+}
+
+function softwareTypeEn(base, slug, DATA) {
+  const t = (DATA.society || []).find((x) => x.slug === slug), en = DATA.societyEn && DATA.societyEn[slug];
+  if (!t || !en) return { skip: 'no English text in societyTypesEn' };
+  const groups = softwareGroups(DATA, t), shots = softwareShotList(DATA, t), faq = softwareFaqItems(DATA, t);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const li = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return { page: { ...base, lastmod: LASTMOD.softwareEn, title: en.metaTitle, description: en.metaDescription,
+    jsonLd: [
+      enCrumb([{ name: 'Software', path: '/software' }, { name: t.nameEn, path: `/software/${slug}` }]),
+      softwareAppLd(SITE + base.path, en.metaDescription, shots.map((s) => `${SITE}/software-shots/${s.file}.webp`)),
+      ...(faq.length ? [DATA.softwareFaq.softwareFaqLd(faq, 'en')] : []),
+    ],
+    body: shell({ lang: 'en', crumbs: [['/software', 'Software']], current: t.nameEn,
+      html:
+        `<h1>Accounting software for ${esc(en.many)}</h1><p>${esc(t.seoEn)}</p>` +
+        `<h2>Challenges for ${esc(en.many)}</h2>` + li(en.pains) +
+        `<h2>How SahakarLekha solves them</h2>` + li(en.solves) +
+        SOFTWARE_PRICE_HTML_EN +
+        (shots.length ? `<h2>What the app looks like inside</h2><p>These are screens of the real app, with a demo society's data.</p>` + shots.map((s) =>
+          `<figure><img src="/software-shots/${s.file}.webp" alt="${esc(s.en)}" width="${s.width}" height="${s.height}" loading="lazy" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px" /><figcaption>${esc(s.en)}</figcaption></figure>`).join('') : '') +
+        (groups.length ? `<h2>What ${esc(en.one)} gets in the app</h2><p>As soon as the society type is chosen, these ${total} modules appear in the menu. The list is built from the app's own menu, so what is written here is what you will find inside.</p>` +
+          groups.map((g) => `<h3>${esc(g.en)} (${g.items.length})</h3><ul>${g.items.map((it) => `<li>${esc(it.en)}${it.plan ? ` — ${it.plan === 'plus' ? 'Plus' : 'Pro'} plan` : ''}</li>`).join('')}</ul>`).join('') : '') +
+        `<h2>How to start</h2><ol>` +
+        `<li><strong>Register</strong> — Enter the society's name and choose the type "${esc(t.nameEn)}". The 30-day free trial starts right then.</li>` +
+        `<li><strong>Enter opening balances</strong> — Enter each account's opening balance once, from last year's balance sheet.</li>` +
+        `<li><strong>Start entering vouchers</strong> — Receipt, payment, journal — keep entering the day's vouchers. The Trial Balance and the other reports build by themselves.</li></ol>` +
+        (faq.length ? `<h2>Frequently asked questions</h2>` + faq.map((it) => `<h3>${esc(it.qEn)}</h3><p>${esc(it.aEn)}</p>`).join('') + `<p><a href="/faq">See all questions</a></p>` : '') +
+        surfaceLinksHtml(DATA.rel && DATA.rel.SOCIETY_CONTENT && DATA.rel.SOCIETY_CONTENT[slug], DATA, `Learn more for ${en.many}`, 'en') +
+        `<p><a href="/guide">Learn from the free guide</a> · <a href="/software">All society types</a></p>` +
+        registerCtaEn() }) } };
 }
 
 /** Hub twin: English meta from pageMetaEn + a body (undefined → meta-only). */

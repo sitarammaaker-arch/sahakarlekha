@@ -21,12 +21,13 @@ eq(R.stripEn('/en/help/add-member'), '/help/add-member', 'stripEn(/en/help/…)'
 eq(R.stripEn('/help'), '/help', 'stripEn leaves Hindi paths');
 for (const p of ['/', '/pricing', '/about', '/contact', '/faq', '/privacy', '/terms', '/guide', '/guide/introduction', '/help/add-member', '/cookbook/cash-sale', '/tools/depreciation-calculator',
   // batch E2 — blog, categories, author, editorial policy, glossary
-  '/blog', '/blog/x', '/blog/category/accounting-basics', '/author/sitaram', '/editorial-policy', '/glossary', '/glossary/asset'])
+  '/blog', '/blog/x', '/blog/category/accounting-basics', '/author/sitaram', '/editorial-policy', '/glossary', '/glossary/asset',
+  '/software', '/software/pacs'])
   ok(R.hasEnglishRoute(p), `has an English twin: ${p}`);
-// E2 left these out on purpose: their English page would still be largely Hindi (society-type cards and challenge
-// lists, state details, download-format notes exist only in Hindi) — see the note in src/lib/enRoutes.ts.
+// E2 left these out on purpose: their English page would still be largely Hindi (state
+// details and download-format notes exist only in Hindi) — see the note in src/lib/enRoutes.ts.
 for (const p of ['/dashboard', '/login', '/register', '/vouchers', '/pricingx', '/helpful', '/guide/quiz/1', '/guide/quiz', '/blogs', '/glossaryx',
-  '/software', '/software/pacs', '/cooperative-software/haryana', '/downloads'])
+  '/softwares', '/cooperative-software/haryana', '/downloads'])
   ok(!R.hasEnglishRoute(p), `no English twin (yet): ${p}`);
 eq(R.toEn('/'), '/en', 'toEn(/)');
 eq(R.toEn('/help/x?q=1#a'), '/en/help/x?q=1#a', 'toEn keeps query + hash');
@@ -43,7 +44,9 @@ eq(R.routeLanguage('/help/x'), 'hi', 'URL fixes Hindi on the Hindi twin');
 eq(R.routeLanguage('/dashboard'), null, 'app routes: URL does not decide');
 eq(R.routeLanguage('/blog/x'), 'hi', 'blog post: the URL fixes Hindi (E2)');
 eq(R.routeLanguage('/en/blog/x'), 'en', 'blog post twin: the URL fixes English (E2)');
-eq(R.routeLanguage('/software/pacs'), null, 'no twin yet: URL does not decide');
+eq(R.routeLanguage('/software/pacs'), 'hi', 'software page: the URL fixes Hindi');
+eq(R.routeLanguage('/en/software/pacs'), 'en', 'software page twin: the URL fixes English');
+eq(R.routeLanguage('/downloads'), null, 'no twin yet: URL does not decide');
 eq(R.routeLanguage('/en/dashboard'), null, '/en + no twin: does not decide (router redirects)');
 eq(R.hreflangAlternates('/help/x', 'https://s.com'), { hi: 'https://s.com/help/x', en: 'https://s.com/en/help/x', xDefault: 'https://s.com/help/x' }, 'hreflang trio, x-default = Hindi');
 eq(R.hreflangAlternates('/', 'https://s.com'), { hi: 'https://s.com/', en: 'https://s.com/en', xDefault: 'https://s.com/' }, 'hreflang for home');
@@ -79,7 +82,7 @@ for (const f of ['src/pages/BlogPost.tsx', 'src/pages/GlossaryTerm.tsx', 'src/pa
 ok(/inLanguage: L\('hi', 'en'\)/.test(read('src/pages/BlogIndex.tsx')) && /inLanguage: L\('hi', 'en'\)/.test(read('src/pages/BlogCategory.tsx')) && /inLanguage: L\('hi', 'en'\)/.test(read('src/pages/Glossary.tsx')), 'blog index / category / glossary hub: inLanguage follows the twin');
 ok(/inLanguage: en \? 'en' : 'hi'/.test(read('src/pages/GlossaryTerm.tsx')) && /glossaryTitleEn\(/.test(read('src/pages/GlossaryTerm.tsx')), 'GlossaryTerm: English title + inLanguage on the twin');
 const pre = read('scripts/prerender-guide.mjs');
-for (const fn of ['blogIndexEn', 'blogCategoryEn', 'blogPostEn', 'blogScheduledEn', 'authorEn', 'editorialPolicyEn', 'glossaryHubEn', 'glossaryTermEn'])
+for (const fn of ['blogIndexEn', 'blogCategoryEn', 'blogPostEn', 'blogScheduledEn', 'authorEn', 'editorialPolicyEn', 'glossaryHubEn', 'glossaryTermEn', 'softwareHubEn', 'softwareTypeEn'])
   ok(pre.includes(`function ${fn}(`), `prerender builds the English twin: ${fn}`);
 ok(/hp\._scheduled && hp\.path && R\.hasEnglishRoute/.test(pre), 'a scheduled post gets only a noindex English stub (no hreflang, no sitemap) until its date');
 

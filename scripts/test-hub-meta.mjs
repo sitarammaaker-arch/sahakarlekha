@@ -34,7 +34,7 @@ check(`GuideHub English copy says ${chapters} chapters (no stale count)`, en.inc
 const { PAGE_META_EN } = await import(pathToFileURL(pathResolve(ROOT, 'src/content/pageMetaEn.ts')).href);
 check(`English guide description says ${parts} parts, ${chapters} chapters`, PAGE_META_EN.guide.description.includes(`${parts} parts, ${chapters} chapters`), PAGE_META_EN.guide.description);
 for (const [key, file] of [['guide', 'GuideHub'], ['help', 'HelpHub'], ['cookbook', 'CookbookHub'], ['tools', 'CalculatorHub'], ['faq', 'FAQ'],
-  ['pricing', 'Pricing'], ['about', 'AboutUs'], ['contact', 'ContactUs'], ['privacy', 'PrivacyPolicy'], ['terms', 'TermsConditions'],
+  ['pricing', 'Pricing'], ['about', 'AboutUs'], ['contact', 'ContactUs'], ['privacy', 'PrivacyPolicy'], ['terms', 'TermsConditions'], ['software', 'SoftwareLanding'],
   ['quickStart', 'UserGuide'], ['certificate', 'GuideCertificate'], ['verify', 'GuideVerify']]) {
   const src = read(`src/pages/${file}.tsx`);
   check(`${file} uses PAGE_META_EN.${key}`, src.includes(`PAGE_META_EN.${key}.title`) && src.includes(`PAGE_META_EN.${key}.description`));

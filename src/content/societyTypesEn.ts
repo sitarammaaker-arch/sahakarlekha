@@ -4,10 +4,25 @@
  * the Hindi must not appear here. scripts/test-software-pages.mjs checks the counts match.
  * PURE — also loadable by scripts/prerender-guide.mjs.
  */
-export interface SocietyTypeEn { intro: string; pains: string[]; solves: string[] }
+export interface SocietyTypeEn {
+  /** The type inside a sentence: one society, with its article ("a PACS"). */
+  one: string;
+  /** The type inside a sentence: societies of this type. */
+  many: string;
+  /** <title> and description of /en/software/<type>; the description follows the Hindi metaDescription. */
+  metaTitle: string;
+  metaDescription: string;
+  intro: string;
+  pains: string[];
+  solves: string[];
+}
 
 export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
   pacs: {
+    one: 'a PACS',
+    many: 'PACS',
+    metaTitle: 'PACS Accounting Software India | SahakarLekha',
+    metaDescription: 'Accounting software for PACS (Primary Agricultural Credit Societies) — member loans, KCC, interest, NPA, DCCB/NABARD-style reports and audit. Hindi + English.',
     intro: "A Primary Agricultural Credit Society's whole accounts in one place — member loans, KCC, interest calculation, NPA classification and DCCB/NABARD reports, in line with the Cooperative Act.",
     pains: [
       'Working out member-wise loans and interest, and keeping track of dues',
@@ -23,6 +38,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   'thrift-credit': {
+    one: 'a thrift and credit society',
+    many: 'thrift and credit societies',
+    metaTitle: 'Thrift & Credit Society Software | SahakarLekha',
+    metaDescription: 'Accounting software for thrift and credit and employees’ cooperative societies — compulsory deposits, member deposits, loans, interest, shares, TDS and audit reports.',
     intro: 'Members’ compulsory deposits, their savings, the loans given to them and the interest on those — the whole accounts of an employees’ society or a thrift & credit society in one place.',
     pains: [
       'Separate accounts for each member’s compulsory deposit and savings',
@@ -38,6 +57,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   credit: {
+    one: 'a credit cooperative society',
+    many: 'credit cooperative societies',
+    metaTitle: 'Credit Cooperative Society Software | SahakarLekha',
+    metaDescription: 'Accounting software for credit and urban credit cooperative societies — deposits (savings, FD, RD, pigmy), member loans, interest, shares, TDS and audit reports.',
     intro: 'Member deposits, loans to members and the interest on both — the whole accounts of a credit society or an urban credit society in one place.',
     pains: [
       'A separate account for each member’s deposit, kept like a passbook',
@@ -53,6 +76,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   dairy: {
+    one: 'a dairy cooperative society',
+    many: 'dairy cooperative societies',
+    metaTitle: 'Dairy Cooperative Society Software | SahakarLekha',
+    metaDescription: 'Accounting software for dairy cooperative societies — member-wise milk payment, cattle-feed sales, commission, stock, TDS/GST and audit reports. Hindi + English.',
     intro: "Milk collection, member-wise payment, credit sales of cattle feed and commission — a dairy society's whole accounts in plain language, in one place.",
     pains: [
       'Member-wise milk payment and the monthly payment cycle',
@@ -68,6 +95,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   marketing: {
+    one: 'a marketing and processing society',
+    many: 'marketing and processing societies',
+    metaTitle: 'Marketing Cooperative Software | SahakarLekha',
+    metaDescription: 'Accounting software for marketing and processing cooperative societies — MSP procurement, farmer payment, Hafed/FCI commission, stock, TDS/GST and audit.',
     intro: "MSP procurement, farmer-wise payment, Hafed/FCI agent commission and processing income — a marketing society's whole accounts, in the audit format the cooperative department expects.",
     pains: [
       'Accounts of MSP procurement and farmer-wise payment',
@@ -83,6 +114,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   consumer: {
+    one: 'a consumer cooperative store',
+    many: 'consumer cooperative stores',
+    metaTitle: 'Consumer Cooperative Store Software | SahakarLekha',
+    metaDescription: 'Accounting and inventory software for consumer cooperative stores — GST sales bills, stock valuation, HSN/GSTR summaries, supplier dues and audit reports.',
     intro: 'Retail sales, GST bills, stock and HSN summary — the shop and the books of a consumer store in one software.',
     pains: [
       'Retail sales and making GST bills',
@@ -98,6 +133,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   housing: {
+    one: 'a housing cooperative society',
+    many: 'housing cooperative societies',
+    metaTitle: 'Housing Society Accounting Software | SahakarLekha',
+    metaDescription: 'Accounting software for housing cooperative societies — member-wise maintenance dues, sinking fund, meeting register, receipts and payments and audit reports.',
     intro: 'Maintenance charges, sinking fund, member dues and meeting records — simple and transparent management of a housing society.',
     pains: [
       'Member-wise maintenance charges and dues',
@@ -113,6 +152,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   sugar: {
+    one: 'a cooperative sugar factory',
+    many: 'cooperative sugar factories',
+    metaTitle: 'Cooperative Sugar Factory Software | SahakarLekha',
+    metaDescription: 'Accounting software for cooperative sugar factories — cane procurement, farmer payment, sugar and molasses stock, large transactions, TDS/GST and audit reports.',
     intro: "Cane procurement, farmer-wise payment, sugar and molasses stock, and large-volume transactions — a sugar factory's whole accounts in one place.",
     pains: [
       'Cane procurement and farmer-wise payment',
@@ -128,6 +171,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   labour: {
+    one: 'a labour or construction cooperative society',
+    many: 'labour and construction cooperative societies',
+    metaTitle: 'Labour Cooperative Society Software | SahakarLekha',
+    metaDescription: 'Accounting software for labour and construction cooperative societies — contract income, wages and salary, TDS 194C, member payments and audit reports.',
     intro: "Contract-work income, wages / salary, TDS 194C and member payments — a labour society's whole accounts in plain language.",
     pains: [
       'Income and bills for contract work',
@@ -143,6 +190,10 @@ export const SOCIETY_TYPES_EN: Record<string, SocietyTypeEn> = {
     ],
   },
   multipurpose: {
+    one: 'a multipurpose cooperative society',
+    many: 'multipurpose and other cooperative societies',
+    metaTitle: 'Multipurpose Cooperative Software | SahakarLekha',
+    metaDescription: 'Accounting software for multipurpose, fisheries, weavers and other cooperative societies — mixed activities, members and trading, TDS/GST and RCS audit.',
     intro: 'Mixed activities such as fisheries, weaving, labour, or credit with a store — the accounts of every multipurpose society in one flexible software.',
     pains: [
       'Keeping the accounts of several activities at once',

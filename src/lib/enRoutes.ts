@@ -12,8 +12,8 @@
  *
  * Batch E2 added the blog (index, posts, categories), the author pages, the editorial policy and the glossary — every
  * one of them reads in English in English mode (all published posts have English bodies; glossary terms come from
- * English Knowledge Items). Deliberately NOT here, because their English page would still be largely Hindi:
- *   /software, /software/<type>  — the society-type cards and the challenges/solutions lists exist only in Hindi
+ * English Knowledge Items). /software and /software/<type> followed on 2026-12-20 (English text: content/societyTypesEn).
+ * Deliberately NOT here, because their English page would still be largely Hindi:
  *   /cooperative-software/<state> — the state details (ecosystem table, compliance list) exist only in Hindi
  *   /downloads                   — each format's use / state / review note exists only in Hindi
  */
@@ -36,6 +36,8 @@ export const EN_SECTIONS: readonly string[] = [
   '/author',
   '/editorial-policy',
   '/glossary',
+  // 2026-12-20
+  '/software',
 ];
 
 /** Paths inside EN_SECTIONS that have NO English version (yet) — they stay Hindi-only, no /en twin, no hreflang. */

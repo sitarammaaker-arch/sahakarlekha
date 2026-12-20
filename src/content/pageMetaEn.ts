@@ -37,6 +37,10 @@ export const PAGE_META_EN = {
     title: 'Cooperative Accounting Glossary — every term in plain words | SahakarLekha',
     description: 'From cash book to balance sheet — a plain Hindi and English glossary of the key terms in cooperative society accounting, each linked to the related guide, help and software.',
   },
+  software: {
+    title: 'Cooperative Society Accounting Software | SahakarLekha',
+    description: 'Accounting software for every type of cooperative society — PACS, credit, dairy, marketing, consumer, housing, sugar, labour, multipurpose. From ₹2,999/year + GST.',
+  },
   tools: {
     title: 'Cooperative Accounting Calculators — Free | SahakarLekha',
     description: 'Interest, EMI, depreciation, GST, TDS, share capital, cash difference, percentage and working capital — free, easy calculators for cooperative societies, with formulas and explanations.',
