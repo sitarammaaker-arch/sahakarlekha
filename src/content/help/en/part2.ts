@@ -364,6 +364,8 @@ export const HELP_EN_PART2: Record<string, HelpTaskEn> = {
       { problem: 'The share certificate icon is not showing on the member\'s row.', fix: 'This icon shows only to roles allowed to change members, and does not show in the list awaiting approval — first approve the member or get permission from the Admin.' },
       { problem: 'A red "drift" mark shows next to Total Capital in the share register.', fix: 'The share capital in the member\'s record and the amount in the books (ledger) do not match — hover the mouse over the badge to see the difference. Do not change share capital directly; reconcile it by making a voucher through "Add Shares" / "Refund" / "Ops".' },
       { problem: 'I need to change the number of shares in the share register, but the box is locked (greyed out).', fix: 'This is deliberate, so that share capital does not change without a voucher. To change the amount, use the "Add Shares"/"Refund"/"Transfer" buttons; to correct only the number written on the certificate, use the share certificate box on the Members page.' },
+      { problem: 'Money for 10 shares was received, but only 1 share was entered by mistake.', fix: 'On that member\'s row in the Share Register click "Add Shares", enter only the remaining 9 in "Shares to add", and keep the date the money was received. "1 → 10" shows before you save. If the rest of the money is already in another voucher, do not post it again.' },
+      { problem: 'I want to see when a member took how many shares.', fix: 'Click "History" on the member\'s row in the Share Register — every entry shows in order, with the date, voucher number, shares and running total.' },
     ],
     deepLinkLabel: 'Get a Share Certificate in SahakarLekha',
   },

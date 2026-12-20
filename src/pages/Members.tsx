@@ -108,6 +108,8 @@ interface MemberFormProps {
   /** Edit mode locks the share fields — share changes must go through Share Register
    *  (which posts a voucher) so the member scalar never drifts from the ledger control. */
   isEdit?: boolean;
+  /** Edit only: the member's row id — for the link that opens "शेयर जोड़ें" straight away in the Share Register. */
+  memberRowId?: string;
   /** The photograph (s.40) — held outside `form` so it never rides the member row; uploaded after the save. */
   photoFile: File | null;
   onPhoto: (file: File | null) => void;
@@ -117,7 +119,7 @@ interface MemberFormProps {
   joining?: { financialYear: string; today: string; bankAccountId: string | null };
 }
 
-const MemberForm: React.FC<MemberFormProps> = ({ form, setForm, language, t, onSubmit, submitLabel, onCancel, isEdit, photoFile, onPhoto, existingPhotoUrl, onPhotoError, joining }) => {
+const MemberForm: React.FC<MemberFormProps> = ({ form, setForm, language, t, onSubmit, submitLabel, onCancel, isEdit, memberRowId, photoFile, onPhoto, existingPhotoUrl, onPhotoError, joining }) => {
   const hi = language === 'hi';
   const f = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
   // ECR-16: multiple-nominee editor helpers (functional updates → no stale-closure lost writes)
@@ -309,6 +311,12 @@ const MemberForm: React.FC<MemberFormProps> = ({ form, setForm, language, t, onS
           ? 'शेयर संख्या/मूल्य यहाँ से नहीं बदलते — "शेयर रजिस्टर" पेज पर जाएँ, ताकि बदलाव बही में सही दर्ज हो और शेष मेल खाता रहे।'
           : 'Share count/value can\'t be changed here — use the Share Register page so the change posts to the ledger and the balance stays reconciled.'}
         {' '}<Link to={`/share-register?q=${encodeURIComponent(form.memberId || '')}`} className="font-medium text-primary underline">{hi ? 'शेयर रजिस्टर में यह सदस्य खोलें →' : 'Open this member in the Share Register →'}</Link>
+        {memberRowId && Number(form.shareCapital) > 0 && (
+          <span className="block mt-1">
+            <Link to={`/share-register?q=${encodeURIComponent(form.memberId || '')}&add=${encodeURIComponent(memberRowId)}`} className="font-medium text-primary underline">{hi ? 'शेयर कम दर्ज हो गए? बाकी शेयर यहाँ जोड़ें →' : 'Too few shares entered? Add the rest here →'}</Link>
+            {' '}{hi ? '(ज़्यादा दर्ज हो गए हों तो शेयर रजिस्टर में "वापसी" से घटाएँ)' : '(too many entered: reduce them with "Refund" in the Share Register)'}
+          </span>
+        )}
       </p>
     )}
     {/* Nominee — primary (drives the statutory nomination form / Form-1) */}
@@ -1257,7 +1265,7 @@ const Members: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{hi ? 'सदस्य संपादित करें' : 'Edit Member'}</DialogTitle>
           </DialogHeader>
-          <MemberForm form={form} setForm={setForm} language={language} t={t} onSubmit={handleEdit} submitLabel={hi ? 'अपडेट करें' : 'Update'} onCancel={() => { setEditMember(null); setFormPhoto(null); }} isEdit
+          <MemberForm form={form} setForm={setForm} language={language} t={t} onSubmit={handleEdit} submitLabel={hi ? 'अपडेट करें' : 'Update'} onCancel={() => { setEditMember(null); setFormPhoto(null); }} isEdit memberRowId={editMember?.id}
             photoFile={formPhoto} onPhoto={setFormPhoto} existingPhotoUrl={editPhotoUrl} onPhotoError={photoError} />
         </DialogContent>
       </Dialog>

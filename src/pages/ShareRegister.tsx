@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BookMarked, Download, Search, Edit, Users, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateShareRegisterPDF, generateShareCertificatePDF } from '@/lib/pdfLazy';
-import type { Member } from '@/types';
+import type { Member, MemberLedgerEntry } from '@/types';
 import type { ShareOpType } from '@/lib/shareOps';
 import { premiumCap as sharePremiumCap, premiumAllowed as isSharePremiumAllowed } from '@/lib/sharePremium';
 import { memberStatusLabel } from '@/lib/memberLifecycle';
@@ -28,6 +28,8 @@ import { shareHeldTwoYears, transferTwoYearWarning, REFUND_BASE_ACCOUNTS } from 
 import { isHaryana } from '@/lib/members/admission';
 import { useAuth } from '@/contexts/AuthContext';
 import { historicalShareGap } from '@/lib/members/historicalShareGap';
+import { isHistoricalJoin } from '@/lib/members/joiningReceipts';
+import { amountForShares, previewShareMove, shareHistory, sharesInAmount } from '@/lib/members/shareMove';
 import { societyFyStart } from '@/lib/fyPeriod';
 
 const ShareRegister: React.FC = () => {
@@ -41,7 +43,7 @@ const ShareRegister: React.FC = () => {
   const canEdit = can('update');
 
   // Stage D: opened from a member's edit form as /share-register?q=<member no.>; debounced over long registers.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const q = useDebounced(search).toLowerCase();
   const [premiumCapInput, setPremiumCapInput] = useState(String(society.maxSharePremiumPercent ?? ''));   // ECR-16 MS-11
@@ -52,6 +54,9 @@ const ShareRegister: React.FC = () => {
   const fmt = (n: number) => new Intl.NumberFormat('hi-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(n);
 
   const approvedMembers = useMemo(() => members.filter(m => !m.approvalStatus || m.approvalStatus === 'approved'), [members]);
+  const addId = searchParams.get('add');
+  const addTarget = addId && canPost ? approvedMembers.find(m => m.id === addId && canHoldShares(m)) : undefined;
+  const closeAdd = () => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('add'); return next; }, { replace: true });
   const filtered = useMemo(() => approvedMembers.filter(m =>
     m.name.toLowerCase().includes(q) ||
     m.memberId.toLowerCase().includes(q)
@@ -65,6 +70,7 @@ const ShareRegister: React.FC = () => {
   // previous 31 March + the refunds since then. These are HARYANA sections — other states get no such warning.
   const shareRules: ShareRuleCtx = {
     haryana: isHaryana(society.state),
+    isOldMember: m => isHistoricalJoin(m.joinDate, society.financialYear),
     totalCapital: approvedMembers.reduce((s, m) => s + (m.shareCapital || 0), 0),
     // s.22 per share, oldest first (stage C): the amount of this member's shares held two years on the transfer date.
     heldTwoYears: (memberId: string, date: string) => shareHeldTwoYears(getMemberLedger(memberId), date),
@@ -313,6 +319,7 @@ const ShareRegister: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1 items-center">
+                        <ShareHistoryButton member={m} hi={hi} entries={getMemberLedger} />
                         {canPost && <>
                           {canHoldShares(m) && <ShareTxnButton member={m} hi={hi} kind="purchase" onSubmit={purchaseShareCapital} rules={shareRules} />}
                           {m.shareCapital > 0 && <ShareTxnButton member={m} hi={hi} kind="refund" onSubmit={refundShareCapital} rules={shareRules} />}
@@ -406,6 +413,9 @@ const ShareRegister: React.FC = () => {
         </CardContent>
       </Card>
 
+      {/* ?add=<member row id> — the "fix the share count" link on the member's edit form opens the dialog directly. */}
+      {addTarget && <ShareTxnButton key={addTarget.id} member={addTarget} hi={hi} kind="purchase" onSubmit={purchaseShareCapital} rules={shareRules} autoOpen onClose={closeAdd} />}
+
       {/* Edit Dialog */}
       <Dialog open={!!editMember} onOpenChange={open => !open && setEditMember(null)}>
         <DialogContent className="max-w-lg">
@@ -477,41 +487,84 @@ const ShareRegister: React.FC = () => {
 };
 
 // M3: statutory share warnings (Haryana Act s.6 / s.22, Rules r.18(3)) — shown, never blocking.
-interface ShareRuleCtx { haryana: boolean; totalCapital: number; heldTwoYears: (memberId: string, date: string) => number; refundCheck: (date: string, amount: number) => string | null }
+interface ShareRuleCtx { haryana: boolean; isOldMember: (m: Member) => boolean; totalCapital: number; heldTwoYears: (memberId: string, date: string) => number; refundCheck: (date: string, amount: number) => string | null }
 function RuleWarning({ text }: { text: string | null }) {
   const { language } = useLanguage();
   if (!text) return null;
   return <p className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">⚠ {text} <span className="block opacity-80">{language === 'hi' ? 'फिर भी दर्ज कर सकते हैं — कारण narration / प्रस्ताव में लिखें।' : 'You can still record it — write the reason in the narration / resolution.'}</span></p>;
 }
 
-function ShareTxnButton({ member, hi, kind, onSubmit, rules }: { member: Member; hi: boolean; kind: 'purchase' | 'refund'; onSubmit: (memberId: string, amount: number, mode: 'cash' | 'bank', date: string) => void; rules: ShareRuleCtx }) {
-  const [open, setOpen] = useState(false);
+function ShareTxnButton({ member, hi, kind, onSubmit, rules, autoOpen = false, onClose }: {
+  member: Member; hi: boolean; kind: 'purchase' | 'refund'; rules: ShareRuleCtx;
+  onSubmit: (memberId: string, amount: number, mode: 'cash' | 'bank', date: string, opts?: { faceValue?: number }) => boolean | void;
+  /** Opened from a link (?add=<member>): the dialog alone, no button. */
+  autoOpen?: boolean; onClose?: () => void;
+}) {
+  const [open, setOpen] = useState(autoOpen);
+  const [count, setCount] = useState('');
   const [amt, setAmt] = useState('');
+  const [faceInput, setFaceInput] = useState('');
   const [mode, setMode] = useState<'cash' | 'bank'>('cash');
   const [date, setDate] = useState(() => todayStr());
   const val = Number(amt) || 0;
   const isRefund = kind === 'refund';
   const cap = member.shareCapital || 0;
   const overCap = isRefund && val > cap;
+  const savedFace = (member.shareFaceValue || 0) > 0 ? member.shareFaceValue : undefined;
+  const face = savedFace ?? (Number(faceInput) || undefined);
+  const preview = previewShareMove(member, isRefund ? -val : val, isRefund ? undefined : face);
   const fmtC = (n: number) => n.toLocaleString('hi-IN', { style: 'currency', currency: 'INR' });
   const btnLabel = isRefund ? (hi ? 'वापसी' : 'Refund') : (hi ? 'शेयर जोड़ें' : 'Add Shares');
   const warning = !(val > 0) || !rules.haryana ? null : isRefund ? rules.refundCheck(date, val) : shareCapWarning(cap + val, rules.totalCapital + val);
-  const title = isRefund ? (hi ? 'शेयर पूँजी वापसी' : 'Refund Share Capital') : (hi ? 'अतिरिक्त शेयर पूँजी' : 'Additional Share Capital');
+  const title = isRefund ? (hi ? 'शेयर पूँजी वापसी' : 'Refund Share Capital') : (hi ? 'शेयर जोड़ें' : 'Add Shares');
   const help = isRefund
     ? (hi ? 'Dr शेयर पूँजी / Cr नकद-बैंक — मूल रसीद अपरिवर्तित रहेगी।' : 'Posts Dr Share Capital / Cr Cash-Bank; the original receipt stays intact.')
     : (hi ? 'Dr नकद-बैंक / Cr शेयर पूँजी — नई दिनांकित रसीद।' : 'Posts Dr Cash-Bank / Cr Share Capital; a new dated receipt.');
+  const close = () => { setOpen(false); setAmt(''); setCount(''); setFaceInput(''); onClose?.(); };
+  // Shares ↔ amount follow each other; an amount that is not whole shares simply leaves the count box empty.
+  const typeCount = (v: string) => { setCount(v); setAmt(Number(v) > 0 && face ? String(amountForShares(Number(v), face)) : ''); };
+  const typeAmount = (v: string) => { setAmt(v); setCount(String(sharesInAmount(Number(v) || 0, face) ?? '')); };
+  const typeFace = (v: string) => { setFaceInput(v); if (Number(count) > 0) setAmt(String(amountForShares(Number(count), Number(v) || undefined) || '')); };
+  const shares = (n?: number) => n === undefined ? '—' : String(n);
+  const note = 'rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200';
 
   return (
     <>
-      <Button variant="outline" size="sm" className="h-8" onClick={() => setOpen(true)}>{btnLabel}</Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
+      {!autoOpen && <Button variant="outline" size="sm" className="h-8" onClick={() => setOpen(true)}>{btnLabel}</Button>}
+      <Dialog open={open} onOpenChange={o => { if (o) setOpen(true); else close(); }}>
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{title} — {member.name}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{hi ? 'वर्तमान शेयर पूँजी:' : 'Current share capital:'} <strong>{fmtC(cap)}</strong></p>
-            <div>
-              <Label>{isRefund ? (hi ? 'वापसी राशि' : 'Refund Amount') : (hi ? 'राशि' : 'Amount')}</Label>
-              <Input type="number" value={amt} onChange={e => setAmt(e.target.value)} {...(isRefund ? { max: cap } : {})} />
+            <p className="text-sm text-muted-foreground">
+              {hi ? 'अभी दर्ज:' : 'Recorded now:'} <strong>{shares(member.shareCount)} {hi ? 'शेयर' : 'shares'} · {fmtC(cap)}</strong>
+              {savedFace ? <> ({hi ? 'एक शेयर' : 'one share'} {fmtC(savedFace)})</> : null}
+            </p>
+            {!isRefund && (
+              <p className="text-[11px] text-muted-foreground">
+                {hi ? 'सदस्य और शेयर ले रहा हो, या पहले गलती से कम शेयर दर्ज हुए हों — दोनों में केवल बाकी (बढ़ाने वाले) शेयर भरें।' : 'For new shares, or when too few were entered earlier — enter only the shares to be added.'}
+              </p>
+            )}
+            {preview.impliedCount !== undefined && (
+              <p className={note}>⚠ {hi
+                ? `दर्ज संख्या ${shares(member.shareCount)} है, पर ${fmtC(cap)} में ${preview.impliedCount} शेयर बनते हैं। सिर्फ़ संख्या गलत है तो यहाँ पैसा दर्ज न करें — "सदस्य" पेज के "शेयर प्रमाणपत्र" बॉक्स से संख्या ठीक करें।`
+                : `${shares(member.shareCount)} shares are recorded, but ${fmtC(cap)} makes ${preview.impliedCount}. If only the count is wrong, do not post money here — correct the count in the "Share certificate" box on the Members page.`}</p>
+            )}
+            {!savedFace && !isRefund && (
+              <div>
+                <Label htmlFor="share-face">{hi ? 'एक शेयर का मूल्य (₹)' : 'Value of one share (₹)'}</Label>
+                <Input id="share-face" type="number" min="0" step="0.01" value={faceInput} onChange={e => typeFace(e.target.value)} />
+                <p className={`mt-1 ${note}`}>{hi ? 'इस सदस्य का मूल्य/शेयर दर्ज नहीं है। पहले इसे भरें — नहीं तो राशि बढ़ेगी, पर शेयर संख्या नहीं बदलेगी।' : 'No face value is recorded for this member. Fill it first — otherwise the amount grows but the share count does not change.'}</p>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="share-count">{isRefund ? (hi ? 'कितने शेयर वापस' : 'Shares to refund') : (hi ? 'कितने शेयर जोड़ने हैं' : 'Shares to add')}</Label>
+                <Input id="share-count" type="number" min="0" step="1" value={count} disabled={!face} onChange={e => typeCount(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="share-amount">{isRefund ? (hi ? 'वापसी राशि (₹)' : 'Refund Amount (₹)') : (hi ? 'राशि (₹)' : 'Amount (₹)')}</Label>
+                <Input id="share-amount" type="number" value={amt} onChange={e => typeAmount(e.target.value)} {...(isRefund ? { max: cap } : {})} />
+              </div>
             </div>
             <div>
               <Label>{hi ? 'भुगतान विधि' : 'Payment mode'}</Label>
@@ -521,17 +574,86 @@ function ShareTxnButton({ member, hi, kind, onSubmit, rules }: { member: Member;
               </select>
             </div>
             <div>
-              <Label>{hi ? 'तिथि' : 'Date'}</Label>
+              <Label>{isRefund ? (hi ? 'तिथि' : 'Date') : (hi ? 'पैसा मिलने की तिथि' : 'Date the money was received')}</Label>
               <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
             </div>
-            <p className="text-[11px] text-muted-foreground">{help}</p>
+            {val > 0 && !overCap && (
+              <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm" data-testid="share-move-preview">
+                <p>{hi ? 'शेयर' : 'Shares'}: {shares(preview.before.count)} → <strong>{shares(preview.after.count)}</strong></p>
+                <p>{hi ? 'शेयर पूँजी' : 'Share capital'}: {fmtC(preview.before.capital)} → <strong>{fmtC(preview.after.capital)}</strong></p>
+                <p>{isRefund ? (hi ? 'भुगतान वाउचर' : 'Payment voucher') : (hi ? 'नई रसीद' : 'New receipt')}: <strong>{fmtC(val)}</strong></p>
+              </div>
+            )}
+            {val > 0 && preview.notWhole && (
+              <p className={note}>⚠ {hi ? `यह राशि पूरे शेयरों की नहीं है (एक शेयर ${fmtC(face || 0)})।` : `This amount is not a whole number of shares (one share is ${fmtC(face || 0)}).`}</p>
+            )}
+            {!isRefund && rules.isOldMember(member) && (
+              <p className={note} data-testid="old-member-share-note">⚠ {hi
+                ? 'यह सदस्य इस वित्तीय वर्ष से पहले का है। पैसा इसी वर्ष मिला हो तभी यहाँ दर्ज करें; पिछले वर्ष मिला था तो नहीं — नहीं तो इस वर्ष का नकद/बैंक गलत बढ़ जाएगा।'
+                : 'This member joined before this financial year. Post here only if the money came this year; not if it came in an earlier year — that would wrongly raise this year\'s cash/bank.'}</p>
+            )}
+            <p className="text-[11px] text-muted-foreground">{help}{!isRefund && (hi ? ' यह पैसा पहले किसी और वाउचर से चढ़ा हो तो दोबारा दर्ज न करें।' : ' If this money is already in another voucher, do not post it again.')}</p>
             <RuleWarning text={warning} />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setOpen(false)}>{hi ? 'रद्द' : 'Cancel'}</Button>
-              <Button disabled={!(val > 0) || overCap} onClick={() => { onSubmit(member.id, val, mode, date); setOpen(false); setAmt(''); }}>
+              <Button variant="outline" onClick={close}>{hi ? 'रद्द' : 'Cancel'}</Button>
+              <Button disabled={!(val > 0) || overCap} onClick={() => { if (onSubmit(member.id, val, mode, date, isRefund ? undefined : { faceValue: face }) !== false) close(); }}>
                 {isRefund ? (hi ? 'वापसी दर्ज करें' : 'Post Refund') : (hi ? 'शेयर जोड़ें' : 'Add Shares')}
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+// One member's shares in order: when they came, how many, and the running total (from the same khata as the passbook).
+function ShareHistoryButton({ member, hi, entries }: { member: Member; hi: boolean; entries: (memberId: string) => MemberLedgerEntry[] }) {
+  const [open, setOpen] = useState(false);
+  const rows = open ? shareHistory(entries(member.id), member.shareFaceValue) : [];
+  const fmtC = (n: number) => n.toLocaleString('hi-IN', { style: 'currency', currency: 'INR' });
+  const signed = (n?: number) => n === undefined ? '—' : n > 0 ? `+${n}` : String(n);
+  const KIND = { opening: hi ? 'शुरुआती शेयर' : 'Opening shares', in: hi ? 'शेयर जुड़े' : 'Shares added', out: hi ? 'शेयर घटे' : 'Shares reduced' };
+  return (
+    <>
+      <Button variant="outline" size="sm" className="h-8" onClick={() => setOpen(true)}>{hi ? 'इतिहास' : 'History'}</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{hi ? 'शेयर इतिहास' : 'Share History'} — {member.name} ({member.memberId})</DialogTitle></DialogHeader>
+          {!(Number(member.shareFaceValue) > 0) && rows.length > 0 && (
+            <p className="text-xs text-muted-foreground">{hi ? 'मूल्य/शेयर दर्ज नहीं है, इसलिए हर एंट्री के शेयर नहीं गिने जा सकते — केवल राशि दिखेगी।' : 'No face value is recorded, so shares per entry cannot be counted — only amounts are shown.'}</p>
+          )}
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{hi ? 'क्रम' : 'No.'}</TableHead>
+                  <TableHead>{hi ? 'तिथि' : 'Date'}</TableHead>
+                  <TableHead className="text-right">{hi ? 'शेयर' : 'Shares'}</TableHead>
+                  <TableHead className="text-right">{hi ? 'कुल शेयर' : 'Total shares'}</TableHead>
+                  <TableHead className="text-right">{hi ? 'राशि' : 'Amount'}</TableHead>
+                  <TableHead className="text-right">{hi ? 'कुल राशि' : 'Total amount'}</TableHead>
+                  <TableHead>{hi ? 'क्या हुआ' : 'What happened'}</TableHead>
+                  <TableHead>{hi ? 'वाउचर नं.' : 'Voucher No.'}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.length === 0 ? (
+                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-6">{hi ? 'इस सदस्य की कोई शेयर एंट्री नहीं' : 'No share entries for this member'}</TableCell></TableRow>
+                ) : rows.map(r => (
+                  <TableRow key={r.id}>
+                    <TableCell>{r.serial}</TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtDate(r.date)}</TableCell>
+                    <TableCell className="text-right">{signed(r.shares)}</TableCell>
+                    <TableCell className="text-right font-semibold">{r.balanceShares ?? '—'}</TableCell>
+                    <TableCell className="text-right whitespace-nowrap">{fmtC(r.amount)}</TableCell>
+                    <TableCell className="text-right whitespace-nowrap font-semibold">{fmtC(r.balance)}</TableCell>
+                    <TableCell title={r.particulars}>{KIND[r.kind]}</TableCell>
+                    <TableCell className="font-mono text-xs">{r.kind === 'opening' ? '—' : r.voucherNo || '—'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </DialogContent>
       </Dialog>

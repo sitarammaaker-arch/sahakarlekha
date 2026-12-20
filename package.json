@@ -277,6 +277,7 @@
     "test:period-lock": "node scripts/test-period-lock.mjs",
     "test:share-certificate": "node scripts/test-share-certificate.mjs",
     "test:share-ops": "node scripts/test-share-ops.mjs",
+    "test:share-move": "node scripts/test-share-move.mjs",
     "test:share-premium": "node scripts/test-share-premium.mjs",
     "test:voucher-reversal": "node scripts/test-voucher-reversal.mjs",
     "test:rm01-no-load-writes": "node scripts/test-rm01-no-load-writes.mjs",
