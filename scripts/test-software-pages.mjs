@@ -54,6 +54,9 @@ for (const s of slugs.filter((x) => m.SOFTWARE_SLUG_TYPE[x])) {
   ok(`${s}: English challenges / solutions match the Hindi line for line`, !!en && en.intro.length > 20 && en.pains.length === hi.painsHi.length && en.solves.length === hi.solvesHi.length);
   ok(`${s}: the English lists are in English`, !!en && [en.intro, ...en.pains, ...en.solves].every((x) => x.trim() && !/[ऀ-ॿ]/.test(x)));
 
+  ok(`${s}: English title and description are there, in English, and fit a search result`, !!en && [en.metaTitle, en.metaDescription, en.one, en.many].every((x) => x && !/[ऀ-ॿ]/.test(x)) && en.metaTitle.length <= 60 && en.metaDescription.length >= 110 && en.metaDescription.length <= 170, en && `${en.metaTitle.length} / ${en.metaDescription.length}`);
+  ok(`${s}: the English questions read as sentences`, /^an? /.test(en.one) && m.softwareFaq(s, 'नाम', 'Name').slice(0, 3).every((q) => q.qEn.includes(en.one)));
+
   const shots = m.softwareShots(s);
   ok(`${s}: three screenshots with captions in both languages`, shots.length === 3 && shots.every((x) => x.hi && x.en && x.width === 1200 && x.height > 0), String(shots.length));
   const missing = shots.filter((x) => !existsSync(resolve(ROOT, 'public', 'software-shots', `${x.file}.webp`)));
@@ -67,6 +70,10 @@ for (const s of slugs.filter((x) => m.SOFTWARE_SLUG_TYPE[x])) {
   ok(`${s}: the first answer states the real module count`, faq[0].aHi.includes(` ${total} module`) && faq[0].aEn.includes(` ${total} modules`));
 }
 
+const uniq = (k) => new Set(slugs.map((s) => m.SOCIETY_TYPES_EN[s][k])).size === slugs.length;
+ok('every English title and description is its own', uniq('metaTitle') && uniq('metaDescription'));
+const priceEn = /const SOFTWARE_PRICE_HTML_EN =[\s\S]*?;\n/.exec(readFileSync(resolve(ROOT, 'scripts/prerender-guide.mjs'), 'utf8').replace(/\r\n/g, '\n'))?.[0] ?? '';
+ok('the static English page quotes the public plans', ['starter', 'plus', 'pro'].every((k) => priceEn.includes(m.priceLabel(m.PLAN_CATALOG[k].price) + '/year + GST')));
 ok('an unknown slug gives nothing (no invented page content)', m.softwareModuleGroups('no-such-type').length === 0 && m.softwareFaq('no-such-type', 'x', 'x').length === 0);
 const ld = m.softwareFaqLd(m.softwareFaq('pacs', 'PACS', 'PACS'));
 ok('FAQ structured data is a FAQPage with questions', ld['@type'] === 'FAQPage' && ld.mainEntity.length >= 5 && ld.mainEntity.every((q) => q['@type'] === 'Question' && q.acceptedAnswer.text));

@@ -2,10 +2,13 @@
  * SoftwareLanding — society-type SEO/marketing landing pages.
  *  - /software         → hub listing all society types
  *  - /software/:type   → a focused page targeting that type's search keyword
+ * Both have an English twin at /en/software… (lib/enRoutes): the URL decides the language.
  * Hindi-first, bilingual, with per-type meta + structured data. Uses PublicLayout.
  */
 import React from 'react';
 import { useParams, Navigate } from 'react-router-dom';
+import { isEnPath, localizePath, toEn } from '@/lib/enRoutes';
+import { PAGE_META_EN } from '@/content/pageMetaEn';
 import { Link } from '@/components/LocalLink';
 import { TRIAL_CTA } from '@/lib/cta';
 import PublicLayout from '@/components/PublicLayout';
@@ -31,7 +34,7 @@ const SoftwareLanding: React.FC = () => {
   const data = type ? findSocietyType(type) : null;
 
   // Unknown type → send to the hub.
-  if (type && !data) return <Navigate to="/software" replace />;
+  if (type && !data) return <Navigate to={localizePath('/software', isEnPath(window.location.pathname) ? 'en' : 'hi')} replace />;
 
   return data ? <TypePage data={data} /> : <HubPage />;
 };
@@ -41,8 +44,8 @@ const HubPage: React.FC = () => {
   const { language } = useLanguage();
   const L = (hi: string, en: string) => (language === 'hi' ? hi : en);
   useDocumentMeta({
-    title: L('सहकारी समिति लेखा सॉफ्टवेयर | Cooperative Society Software', 'Cooperative Society Accounting Software | SahakarLekha'),
-    description: L('PACS, दुग्ध, विपणन, उपभोक्ता, आवास, चीनी, श्रमिक व बहुउद्देशीय — हर प्रकार की सहकारी समिति के लिए लेखा सॉफ्टवेयर, ₹2,999/year + GST से। अपनी समिति का प्रकार चुनें।', 'PACS, dairy, marketing, consumer, housing, sugar, labour and multipurpose — accounting software for every type of cooperative society, from ₹2,999/year + GST. Choose your society type.'),
+    title: L('सहकारी समिति लेखा सॉफ्टवेयर | Cooperative Society Software', PAGE_META_EN.software.title),
+    description: L('PACS, दुग्ध, विपणन, उपभोक्ता, आवास, चीनी, श्रमिक व बहुउद्देशीय — हर प्रकार की सहकारी समिति के लिए लेखा सॉफ्टवेयर, ₹2,999/year + GST से। अपनी समिति का प्रकार चुनें।', PAGE_META_EN.software.description),
     canonicalPath: '/software',
   });
 
@@ -86,7 +89,7 @@ const HubPage: React.FC = () => {
 
         {STATES.length > 0 && (
           <div className="mt-12 pt-6 border-t">
-            <p className="text-sm font-semibold text-muted-foreground mb-3">{L('राज्य के अनुसार', 'By state')}</p>
+            <p className="text-sm font-semibold text-muted-foreground mb-3">{L('राज्य के अनुसार', 'By state (pages in Hindi)')}</p>
             <div className="flex flex-wrap gap-2">
               {STATES.map((s) => (
                 <Link key={s.slug} to={`/cooperative-software/${s.slug}`} className="text-sm px-3 py-1.5 rounded-full border bg-muted/40 text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors">
@@ -110,17 +113,21 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
   const moduleTotal = groups.reduce((n, g) => n + g.items.length, 0);
   const en = SOCIETY_TYPES_EN[data.slug]; // English rendering of the challenges / solutions lists
   const faq = React.useMemo(() => softwareFaq(data.slug, data.nameHi, data.nameEn), [data.slug, data.nameHi, data.nameEn]);
+  const many = en?.many ?? data.nameEn;
+  const title = L(data.metaTitle, en?.metaTitle ?? `${data.nameEn} Accounting Software | SahakarLekha`);
+  const description = L(data.metaDescription, en?.metaDescription ?? data.seoEn);
+  const at = (path: string) => SITE + (language === 'en' ? toEn(path) : path);
   useDocumentMeta({
-    title: L(data.metaTitle, `${data.nameEn} Accounting Software | SahakarLekha`),
-    description: L(data.metaDescription, data.seoEn),
+    title,
+    description,
     canonicalPath: `/software/${data.slug}`,
     jsonLd: [softwareFaqLd(faq, language === 'hi' ? 'hi' : 'en'), {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: data.metaTitle,
-      description: data.metaDescription,
-      url: `${SITE}/software/${data.slug}`,
-      inLanguage: 'hi',
+      name: title,
+      description,
+      url: at(`/software/${data.slug}`),
+      inLanguage: L('hi', 'en'),
       isPartOf: { '@type': 'WebSite', name: 'SahakarLekha', url: SITE },
       about: {
         '@type': 'SoftwareApplication',
@@ -132,8 +139,8 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
       breadcrumb: {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Software', item: `${SITE}/software` },
-          { '@type': 'ListItem', position: 2, name: data.nameEn, item: `${SITE}/software/${data.slug}` },
+          { '@type': 'ListItem', position: 1, name: 'Software', item: at('/software') },
+          { '@type': 'ListItem', position: 2, name: data.nameEn, item: at(`/software/${data.slug}`) },
         ],
       },
     }],
@@ -157,7 +164,7 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
             <data.Icon className="h-8 w-8" />
           </div>
           <div>
-            <h1 className="text-2xl md:text-4xl font-extrabold text-foreground leading-tight">{L(data.h1Hi, `Accounting software for ${data.nameEn}`)}</h1>
+            <h1 className="text-2xl md:text-4xl font-extrabold text-foreground leading-tight">{L(data.h1Hi, `Accounting software for ${many}`)}</h1>
             <p className="mt-3 text-muted-foreground">{L(data.introHi, data.seoEn)}</p>
           </div>
         </div>
@@ -172,7 +179,7 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
           <Card className="border-amber-200">
             <CardContent className="p-5">
               <h2 className="flex items-center gap-2 font-semibold text-foreground mb-3">
-                <AlertTriangle className="h-4 w-4 text-amber-600" /> {L(`${data.nameHi} की चुनौतियाँ`, `Challenges for ${data.nameEn}`)}
+                <AlertTriangle className="h-4 w-4 text-amber-600" /> {L(`${data.nameHi} की चुनौतियाँ`, `Challenges for ${many}`)}
               </h2>
               <ul className="space-y-2">
                 {(language === 'en' && en ? en.pains : data.painsHi).map((p, i) => (
@@ -239,7 +246,7 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
         {groups.length > 0 && (
           <section className="mt-10">
             <h2 className="text-xl md:text-2xl font-bold text-foreground">
-              {L(`${data.nameHi} को app में क्या-क्या मिलता है`, `What a ${data.nameEn} gets in the app`)}
+              {L(`${data.nameHi} को app में क्या-क्या मिलता है`, `What ${en?.one ?? data.nameEn} gets in the app`)}
             </h2>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
               {L(
@@ -309,14 +316,14 @@ const TypePage: React.FC<{ data: NonNullable<ReturnType<typeof findSocietyType>>
         )}
 
         {/* Knowledge-graph edges: type-specific guide/blog/help/cookbook (GOS-11) */}
-        <RelatedKnowledge links={contentForSociety(data.slug)} heading={L(`${data.nameHi} के लिए और सीखें`, `Learn more for ${data.nameEn}`)} />
+        <RelatedKnowledge links={contentForSociety(data.slug)} heading={L(`${data.nameHi} के लिए और सीखें`, `Learn more for ${many}`)} />
 
         {/* English SEO paragraph */}
         {language === 'hi' && <p className="mt-8 text-sm text-muted-foreground leading-relaxed border-t pt-6">{data.seoEn}</p>}
 
         {/* CTA */}
         <div className="mt-8 rounded-xl bg-primary/5 border border-primary/20 p-6 text-center">
-          <p className="font-semibold text-foreground">{L(`अपनी ${data.nameHi} का खाता आज ही डिजिटल करें — ₹2,999/year + GST से।`, `Take your ${data.nameEn} accounts digital today — from ₹2,999/year + GST.`)}</p>
+          <p className="font-semibold text-foreground">{L(`अपनी ${data.nameHi} का खाता आज ही डिजिटल करें — ₹2,999/year + GST से।`, `Take your society's accounts digital today — from ₹2,999/year + GST.`)}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link to={`/register?type=${encodeURIComponent(data.slug)}`}><Button className="gap-2">{L(TRIAL_CTA.hi, TRIAL_CTA.en)} <ArrowRight className="h-4 w-4" /></Button></Link>
             <Link to="/contact"><Button variant="outline">{L('संपर्क करें', 'Contact us')}</Button></Link>
