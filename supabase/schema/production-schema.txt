@@ -3332,7 +3332,7 @@ function admin_firm_switch(p_on boolean, p_note text) returns jsonb security def
 function admin_list_invoices(p_from date, p_to date) returns SETOF invoices security definer set search_path=public, extensions volatility=s body_md5=f3250673b874be0e359393ed5226bd82
 function admin_list_pending_invoices() returns TABLE(order_id text, society_id text, society_name text, plan text, kind text, amount integer, paid_at timestamp with time zone, invoice_error text, invoice_tried_at timestamp with time zone, is_test boolean) security definer set search_path=public, extensions volatility=s body_md5=b654856efdbf021a4c1512eb24267fc1
 function admin_list_subscriptions() returns SETOF subscriptions security definer set search_path=public, extensions volatility=s body_md5=3e9be0c7afb42dd4e339add493a99514
-function admin_owner_board() returns jsonb security definer set search_path="" volatility=s body_md5=8a2fe52ba929071e84f34594c37e2d82
+function admin_owner_board() returns jsonb security definer set search_path="" volatility=s body_md5=ef78494d137daa7c58cf10c76c52d685
 function admin_owner_called(p_society_id text, p_reason text, p_result text, p_note text) returns jsonb security definer set search_path="" volatility=v body_md5=77fd06149e034e273d59319dbca076a0
 function admin_owner_counts() returns jsonb security definer set search_path="" volatility=s body_md5=503792ecfcb28ac7c8be5042cc449974
 function admin_owner_demo(p_society_id text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=3ec4e898288257deec070ab2efd577ed
