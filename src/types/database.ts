@@ -9645,6 +9645,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      _society_joined_at: { Args: { p_society_id: string }; Returns: string }
       _trim_bill_advances: {
         Args: {
           p_bill: string

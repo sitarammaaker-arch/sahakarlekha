@@ -141,6 +141,7 @@ applied_migration 219
 applied_migration 220
 applied_migration 221
 applied_migration 222
+applied_migration 223
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -3000,6 +3001,7 @@ execute _s4_note_direct_write(p_society_id text, p_table text, p_op text, p_rows
 execute _s4_observe() anon,authenticated
 execute _s4_refuse_direct_write() anon,authenticated
 execute _salary_slip_refuse_if_payroll_run()
+execute _society_joined_at(p_society_id text)
 execute _trim_bill_advances(p_sid text, p_side text, p_bill text, p_reason text)
 execute _voucher_flip_legs(p_lines jsonb)
 execute activate_order(p_order_id text, p_payment_id text, p_amount_paise bigint)
@@ -3307,6 +3309,7 @@ function _s4_note_direct_write(p_society_id text, p_table text, p_op text, p_row
 function _s4_observe() returns trigger security invoker set search_path=public volatility=v body_md5=1f3204920331d945479c07d85d208cee
 function _s4_refuse_direct_write() returns trigger security invoker set search_path=public volatility=v body_md5=14b2395040c6b26f251d035513adb8a1
 function _salary_slip_refuse_if_payroll_run() returns trigger security definer set search_path=public volatility=v body_md5=112cebc2a95daa6ac1030de079f59ad9
+function _society_joined_at(p_society_id text) returns timestamp with time zone security definer set search_path="" volatility=s body_md5=cc4c3b392081c67e69f46e58eb777396
 function _trim_bill_advances(p_sid text, p_side text, p_bill text, p_reason text) returns void security definer set search_path="" volatility=v body_md5=0db9d84a1410ff88378e5b393fc753e3
 function _voucher_flip_legs(p_lines jsonb) returns jsonb security invoker set search_path="" volatility=i body_md5=2c9a99c730421f423e75a0b31ec1b834
 function activate_order(p_order_id text, p_payment_id text, p_amount_paise bigint) returns jsonb security definer set search_path="" volatility=v body_md5=acb83848ac467ae39e8397d0532113e9
@@ -3332,7 +3335,7 @@ function admin_firm_switch(p_on boolean, p_note text) returns jsonb security def
 function admin_list_invoices(p_from date, p_to date) returns SETOF invoices security definer set search_path=public, extensions volatility=s body_md5=f3250673b874be0e359393ed5226bd82
 function admin_list_pending_invoices() returns TABLE(order_id text, society_id text, society_name text, plan text, kind text, amount integer, paid_at timestamp with time zone, invoice_error text, invoice_tried_at timestamp with time zone, is_test boolean) security definer set search_path=public, extensions volatility=s body_md5=b654856efdbf021a4c1512eb24267fc1
 function admin_list_subscriptions() returns SETOF subscriptions security definer set search_path=public, extensions volatility=s body_md5=3e9be0c7afb42dd4e339add493a99514
-function admin_owner_board() returns jsonb security definer set search_path="" volatility=s body_md5=ef78494d137daa7c58cf10c76c52d685
+function admin_owner_board() returns jsonb security definer set search_path="" volatility=s body_md5=699d6cd1d17c3ca3d00d06975d6e4327
 function admin_owner_called(p_society_id text, p_reason text, p_result text, p_note text) returns jsonb security definer set search_path="" volatility=v body_md5=77fd06149e034e273d59319dbca076a0
 function admin_owner_counts() returns jsonb security definer set search_path="" volatility=s body_md5=503792ecfcb28ac7c8be5042cc449974
 function admin_owner_demo(p_society_id text, p_on boolean) returns jsonb security definer set search_path="" volatility=v body_md5=3ec4e898288257deec070ab2efd577ed
@@ -3424,7 +3427,7 @@ function firm_staff_set_active(p_user_id uuid, p_on boolean) returns jsonb secur
 function firm_terms_accept(p_version text) returns jsonb security definer set search_path="" volatility=v body_md5=52ff7f1bcb1bc7d687c8671de03d7ba5
 function firm_terms_read() returns jsonb security definer set search_path="" volatility=s body_md5=5f024693d68d9e32f0fed6040509f102
 function force_blank_society_user_password() returns trigger security invoker set search_path="" volatility=v body_md5=41b690b3a30e4781a33885f3080774e4
-function get_all_societies() returns TABLE(id text, name text, registration_no text, society_type text, district text, state text, plan text, trial_ends_at date, plan_expires_at date, is_locked boolean, subscription_notes text, created_at timestamp with time zone) security definer set search_path=public, extensions volatility=v body_md5=fcc1bd45b4c1f11ab6e92f279861865c
+function get_all_societies() returns TABLE(id text, name text, registration_no text, society_type text, district text, state text, plan text, trial_ends_at date, plan_expires_at date, is_locked boolean, subscription_notes text, created_at timestamp with time zone) security definer set search_path=public, extensions volatility=v body_md5=05aab4ef7275540dac8c2f353ec15b11
 function get_current_society_id() returns text security definer set search_path="" volatility=s body_md5=77cab3056292a18d3817c698d2d2149a
 function get_current_user_role() returns text security definer set search_path="" volatility=s body_md5=0efcd8d46a9235d5d916bbfcd437352c
 function get_error_log(p_limit integer) returns TABLE(id text, created_at timestamp with time zone, source text, message text, url text, society_id text, actor_name text) security definer set search_path=public, extensions volatility=v body_md5=bd4c8038ea7c40659e630f98064e9a36
