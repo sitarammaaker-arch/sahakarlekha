@@ -292,7 +292,8 @@ interface DataContextType {
   approveShareRefund: (memberId: string, amount: number, date: string, resolution: string) => boolean;
   /** … and the later payment (Dr Share Refund Payable / Cr Cash-Bank). */
   payShareRefund: (memberId: string, amount: number, mode: 'cash' | 'bank', date: string) => boolean;
-  purchaseShareCapital: (memberId: string, amount: number, mode: 'cash' | 'bank', date: string) => void;
+  /** false = refused (nothing posted). `faceValue` is recorded only when the member has none, so the share count can follow. */
+  purchaseShareCapital: (memberId: string, amount: number, mode: 'cash' | 'bank', date: string, opts?: { faceValue?: number }) => boolean;
   transferShareCapital: (fromMemberId: string, toMemberId: string, amount: number, date: string, premium?: number, opts?: { mode?: 'cash' | 'bank'; reserveAccountId?: string }) => void;
   shareOperation: (memberId: string, type: ShareOpType, amount: number, opts?: { mode?: 'cash' | 'bank'; reserveAccountId?: string; date?: string; reason?: string }) => boolean;
   getMemberShareReconciliation: (memberId: string) => ShareCapitalReconciliation | null;
@@ -4201,16 +4202,16 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // refund: posts a SEPARATE dated voucher Dr Cash-Bank / Cr Share Capital 1102
   // (memberId-tagged); the original join receipt stays intact so net 1102 =
   // issued + purchases = current holdings, matching the increased member.shareCapital.
-  const purchaseShareCapital = useCallback((memberId: string, amount: number, mode: 'cash' | 'bank', date: string) => {
-    if (guardFYLocked()) return;
+  const purchaseShareCapital = useCallback((memberId: string, amount: number, mode: 'cash' | 'bank', date: string, opts?: { faceValue?: number }): boolean => {
+    if (guardFYLocked()) return false;
     const member = membersRef.current.find(m => m.id === memberId);
-    if (!member) return;
+    if (!member) return false;
     const buy = toRupees(toMinor(Math.max(0, amount)));
-    if (!(buy > 0)) { toastRef.current({ title: tr('राशि सही नहीं है', 'Amount is not valid'), description: tr('राशि 0 से अधिक होनी चाहिए। (Amount must be > 0.)', 'The amount must be more than 0. (Amount must be > 0.)'), variant: 'destructive' }); return; }
+    if (!(buy > 0)) { toastRef.current({ title: tr('राशि सही नहीं है', 'Amount is not valid'), description: tr('राशि 0 से अधिक होनी चाहिए। (Amount must be > 0.)', 'The amount must be more than 0. (Amount must be > 0.)'), variant: 'destructive' }); return false; }
     // M3: shares are issued only to a live, approved member (never to a resigned / expelled / deceased one).
-    if (!canHoldShares(member)) { toastRef.current({ title: tr('शेयर नहीं दिए जा सकते', 'Shares cannot be issued'), description: tr(`${member.name} सक्रिय/स्वीकृत सदस्य नहीं हैं (स्थिति: ${member.status}) — शेयर नहीं जोड़े जा सकते।`, `${member.name} is not an active/approved member (status: ${member.status}) — shares cannot be added.`), variant: 'destructive', duration: 10000 }); return; }
+    if (!canHoldShares(member)) { toastRef.current({ title: tr('शेयर नहीं दिए जा सकते', 'Shares cannot be issued'), description: tr(`${member.name} सक्रिय/स्वीकृत सदस्य नहीं हैं (स्थिति: ${member.status}) — शेयर नहीं जोड़े जा सकते।`, `${member.name} is not an active/approved member (status: ${member.status}) — shares cannot be added.`), variant: 'destructive', duration: 10000 }); return false; }
     const debitAcc = mode === 'bank' ? (defaultBankAccountId(accounts) || ACCOUNT_IDS.BANK) : ACCOUNT_IDS.CASH;
-    if (voucherBirthBlocked(date)) return;
+    if (voucherBirthBlocked(date)) return false;
     const voucher = addVoucher({
       type: 'receipt', date,
       debitAccountId: debitAcc, creditAccountId: ACCOUNT_IDS.SHARE_CAP, amount: buy,
@@ -4221,9 +4222,11 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
     let markForward: (ok: boolean) => void = () => {};
     const forward = new Promise<boolean>((res) => { markForward = res; });
-    if (!voucher?.id) { markForward(false); return; }   // D1: no voucher → the member's share capital must not move either
+    if (!voucher?.id) { markForward(false); return false; }   // D1: no voucher → the member's share capital must not move either
     const before = member;
-    const updated = withShareCapital(member, toRupees(addMinor(toMinor(member.shareCapital || 0), toMinor(buy))));
+    const face = Number(opts?.faceValue) || 0;
+    const holding = !(Number(member.shareFaceValue) > 0) && face > 0 ? { ...member, shareFaceValue: face } : member;
+    const updated = withShareCapital(holding, toRupees(addMinor(toMinor(member.shareCapital || 0), toMinor(buy))));
     membersRef.current = membersRef.current.map(m => m.id === memberId ? updated : m);
     setMembersState(prev => prev.map(m => m.id === memberId ? updated : m));
     supabase.from('members').upsert(memberRow(updated)).then(({ error }) => {
@@ -4239,6 +4242,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         toastRef.current({ title: tr('✅ अतिरिक्त शेयर पूँजी', '✅ Additional share capital'), description: `₹${buy.toLocaleString('en-IN')} · ${member.name}` });
       }
     });
+    return true;
   }, [accounts, addVoucher, user]);
 
   // Transfer shares from one member to another (sale/gift/nomination). Share capital total

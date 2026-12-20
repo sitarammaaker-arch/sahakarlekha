@@ -60,7 +60,7 @@ ok(sr.includes('shareCapWarning(cap + val, rules.totalCapital + val)') && sr.inc
 ok(sr.includes('const warning = approving && val > 0 && rules.haryana ? rules.refundCheck(date, val) : null;'), 'approve-refund warns (Haryana societies)');
 ok(sr.includes('members.filter(m => m.id !== member.id && canHoldShares(m))') && sr.includes('transferTwoYearWarning(val, rules.heldTwoYears(member.id, date))'), 'transfer: live recipients only + two-year warning (stage C: per share, oldest first)');
 ok(sr.includes('{canHoldShares(m) && <ShareTxnButton member={m} hi={hi} kind="purchase"'), 'no "add shares" for an exited member');
-ok(/<Button disabled=\{!\(val > 0\) \|\| overCap\} onClick=\{\(\) => \{ onSubmit/.test(sr), 'warnings never disable the post button');
+ok(/<Button disabled=\{!\(val > 0\) \|\| overCap\} onClick=\{\(\) => \{ if \(onSubmit/.test(sr), 'warnings never disable the post button');
 
 const mem = read('src/pages/Members.tsx');
 ok(mem.includes('nomineeCountWarning((form.nomineeName.trim() ? 1 : 0) + cleanNominees.length') && mem.includes("नियम 21: हर सदस्य नामांकन करेगा"), 'nomination warnings on add + edit');

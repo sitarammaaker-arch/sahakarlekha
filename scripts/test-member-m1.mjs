@@ -78,9 +78,9 @@ const dc = read('src/contexts/DataContext.tsx');
 const fn = (name) => { const i = dc.indexOf(`const ${name} = useCallback(`); return i < 0 ? '' : dc.slice(i, dc.indexOf('\n  }, [', i)); };
 for (const name of ['refundShareCapital', 'purchaseShareCapital']) {
   const body = fn(name);
-  const guard = body.indexOf('if (voucherBirthBlocked(date)) return;');
+  const guard = body.search(/if \(voucherBirthBlocked\(date\)\) return( false)?;/);   // a purchase returns false so its dialog stays open
   // MEM-04: the check also resolves the forward promise: `if (!voucher?.id) { markForward(false); return; }`.
-  const check = Math.max(body.indexOf('if (!voucher?.id) return;'), body.indexOf('if (!voucher?.id) { markForward(false); return; }'));
+  const check = Math.max(body.indexOf('if (!voucher?.id) return;'), body.search(/if \(!voucher\?\.id\) \{ markForward\(false\); return( false)?; \}/));
   const move = body.indexOf('withShareCapital(');
   ok(guard > 0 && check > guard && move > check, `${name}: refusals asked, voucher checked, THEN the capital moves (D1)`);
 }

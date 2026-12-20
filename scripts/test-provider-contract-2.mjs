@@ -40,6 +40,23 @@ h.reset(); refuse('members', ['upsert', 'insert']);
 await run(() => c().addMember({ name: 'Shyam', phone: '2', shareCapital: 100, status: 'active', approvalStatus: 'approved', joinDate: '2024-06-10' }));
 ok(c().members.length === 1 && !c().members.some((m) => m.name === 'Shyam'), 'addMember refused: the new member is removed from the screen'); oneRed('addMember refused');
 
+// ── shares added by count: 1 share was entered, 9 more are added (the member had no face value) ──
+await run(() => c().updateMember('m1', { shareCount: 1 }));
+h.reset(); let added;
+await run(() => { added = c().purchaseShareCapital('m1', 0, 'cash', '2024-06-01'); });
+ok(added === false && c().members[0].shareCapital === 500, 'purchaseShareCapital of ₹0 is refused and says so (false)');
+h.reset();
+await run(() => { added = c().purchaseShareCapital('m1', 4500, 'cash', '2024-06-01', { faceValue: 500 }); });
+const pm = h.writes('members').find((q) => q.op === 'upsert')?.payload;
+ok(added === true && pm?.shareCapital === 5000 && pm?.shareCount === 10 && pm?.shareFaceValue === 500, `9 shares added: 1 → 10, with the face value saved (got ${JSON.stringify({ added, cap: pm?.shareCapital, n: pm?.shareCount, face: pm?.shareFaceValue })})`);
+ok(c().vouchers.some((v) => !v.isDeleted && v.memberId === 'm1' && v.creditAccountId === '1102' && v.amount === 4500 && v.date === '2024-06-01'), 'one receipt for the added shares only, on the date the money came');
+h.reset(); refuse('members', ['upsert']);
+await run(() => { c().purchaseShareCapital('m1', 500, 'cash', '2024-06-02'); });
+ok(c().members[0].shareCapital === 5000 && c().members[0].shareCount === 10 && !c().vouchers.some((v) => !v.isDeleted && v.date === '2024-06-02'), 'cloud refuses the member → shares back to 10 and the receipt cancelled');
+h.reset(); const liveBefore = JSON.stringify(c().vouchers.map((v) => [v.id, v.amount, !!v.isDeleted]));
+await run(() => c().updateMember('m1', { shareCount: 12 }));
+ok(h.writes('members').length === 1 && JSON.stringify(h.writes('members')[0].payload) === '{"shareCount":12}' && JSON.stringify(c().vouchers.map((v) => [v.id, v.amount, !!v.isDeleted])) === liveBefore, 'correcting a share count writes the count alone and touches no voucher');
+
 // ── loans ──
 h.reset(); refuse('loans', ['update']);
 await run(() => c().updateLoan('l1', { purpose: 'Dairy' }));

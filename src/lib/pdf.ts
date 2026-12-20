@@ -4572,9 +4572,16 @@ export function generateMemberRefusalLetterPDF(member: Member, society: SocietyS
  * paid, signed by the President and the Secretary / CEO). Landscape A5 with a border. Labels English (helvetica);
  * the member's name / father / address may be Hindi — doc.text draws them through pdfDevanagari.
  */
-export function generateShareCertificatePDF(member: Member, society: SocietySettings): void {
+export function generateShareCertificatePDF(member: Member, society: SocietySettings, perShare?: { certNo: string; count: number; paid: number }[]): void {
   const doc = new jsPDF('l', 'mm', 'a5');
   const font = setupFont(doc);
+  // One page per share when the society numbers every share (lib/members/shareMove.perShareCertificates); else one certificate.
+  const certs = perShare?.length ? perShare : [{ certNo: member.shareCertNo || '-', count: member.shareCount || 0, paid: member.shareCapital || 0 }];
+  certs.forEach((c, i) => { if (i > 0) doc.addPage('a5', 'l'); drawShareCertificate(doc, font, member, society, c); });
+  doc.save(pdfFileName(`ShareCertificate_${member.memberId}${perShare?.length ? `_${certs[0].certNo}-${certs[certs.length - 1].certNo}` : ''}`, society));
+}
+
+function drawShareCertificate(doc: jsPDF, font: string, member: Member, society: SocietySettings, cert: { certNo: string; count: number; paid: number }): void {
   const W = doc.internal.pageSize.width;
   const H = doc.internal.pageSize.height;
   const cx = W / 2;
@@ -4605,12 +4612,11 @@ export function generateShareCertificatePDF(member: Member, society: SocietySett
 
   doc.setFontSize(9);
   doc.setFont(font, 'normal');
-  doc.text(`Certificate No.: ${member.shareCertNo || '-'}`, 16, 52);
+  doc.text(`Certificate No.: ${cert.certNo}`, 16, 52);
   doc.text(`Member No.: ${member.memberId}`, W - 16, 52, { align: 'right' });
 
-  const count = member.shareCount || 0;
+  const { count, paid } = cert;
   const face = member.shareFaceValue || 0;
-  const paid = member.shareCapital || 0;
   doc.setFontSize(10);
   let y = 62;
   doc.text('This is to certify that', 16, y); y += 7;
@@ -4642,7 +4648,6 @@ export function generateShareCertificatePDF(member: Member, society: SocietySett
     if (name) doc.text(name, x, H - 26, { align: 'center' });
     doc.text(label, x, H - 19, { align: 'center' });
   });
-  doc.save(pdfFileName(`ShareCertificate_${member.memberId}`, society));
 }
 
 /**
