@@ -46,7 +46,6 @@ function lazyWithRetry<T extends ComponentType<any>>(
 const appShell = () => import("./AppDataShell");
 const AppDataProviders = lazyWithRetry(appShell);
 const ProtectedShell = lazyWithRetry(() => appShell().then((m) => ({ default: m.ProtectedShell })));
-const MainLayout = lazyWithRetry(() => appShell().then((m) => ({ default: m.AppLayout })));
 
 // Pages — lazy-loaded so each route ships as its own chunk (keeps the initial
 // bundle small; heavy libs like jsPDF/html2canvas/recharts/xlsx load on demand).
@@ -236,6 +235,8 @@ const EmailUnsubscribe = lazyWithRetry(() => import("./pages/EmailUnsubscribe"))
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"));
 const TermsConditions = lazyWithRetry(() => import("./pages/TermsConditions"));
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
+const OwnerLayout = lazyWithRetry(() => import("@/components/owner/OwnerLayout"));
+const OwnerBusiness = lazyWithRetry(() => import("./pages/OwnerBusiness"));
 const SuperAdminDashboard = lazyWithRetry(() => import("./pages/SuperAdminDashboard"));
 const SuperAdminFeedback = lazyWithRetry(() => import("./pages/SuperAdminFeedback"));
 const SuperAdminInvoices = lazyWithRetry(() => import("./pages/SuperAdminInvoices"));
@@ -517,12 +518,14 @@ const AppRoutes = () => {
       <Route path="/restore-center" element={<ProtectedRoute><RestoreCenter /></ProtectedRoute>} />
 
       {/* Super Admin (Platform Owner) */}
-      <Route path="/super-admin" element={<SuperAdminRoute><MainLayout><SuperAdminDashboard /></MainLayout></SuperAdminRoute>} />
-      <Route path="/super-admin/feedback" element={<SuperAdminRoute><MainLayout><SuperAdminFeedback /></MainLayout></SuperAdminRoute>} />
-      <Route path="/super-admin/invoices" element={<SuperAdminRoute><MainLayout><SuperAdminInvoices /></MainLayout></SuperAdminRoute>} />
-      <Route path="/super-admin/emails" element={<SuperAdminRoute><MainLayout><SuperAdminEmails /></MainLayout></SuperAdminRoute>} />
-      <Route path="/super-admin/firms" element={<SuperAdminRoute><MainLayout><SuperAdminFirms /></MainLayout></SuperAdminRoute>} />
-      <Route path="/super-admin/partners" element={<SuperAdminRoute><MainLayout><SuperAdminPartners /></MainLayout></SuperAdminRoute>} />
+      <Route path="/super-admin" element={<SuperAdminRoute><OwnerLayout><OwnerBusiness /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/societies" element={<SuperAdminRoute><OwnerLayout><SuperAdminDashboard key="societies" /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/errors" element={<SuperAdminRoute><OwnerLayout><SuperAdminDashboard key="errors" errorsOnly /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/feedback" element={<SuperAdminRoute><OwnerLayout><SuperAdminFeedback /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/invoices" element={<SuperAdminRoute><OwnerLayout><SuperAdminInvoices /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/emails" element={<SuperAdminRoute><OwnerLayout><SuperAdminEmails /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/firms" element={<SuperAdminRoute><OwnerLayout><SuperAdminFirms /></OwnerLayout></SuperAdminRoute>} />
+      <Route path="/super-admin/partners" element={<SuperAdminRoute><OwnerLayout><SuperAdminPartners /></OwnerLayout></SuperAdminRoute>} />
 
       {/* Catch-all */}
       <Route path="*" element={<NotFound />} />
