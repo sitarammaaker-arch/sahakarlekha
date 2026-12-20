@@ -188,6 +188,13 @@ ok('219 down gives back 214', ['firm_staff_invite_read', 'firm_staff_invite_acce
 ok('the trial rule leaves every other plan alone', /^\s*declare v_end timestamptz;\nbegin\n\s*if new\.plan is distinct from 'trial' then return new; end if;/.test(fn(up9, '_firm_pilot_trial')));
 ok('the 60 days are those of the terms', /interval '60 days'/.test(fn(up9, '_firm_pilot_end')) && /60 दिन/.test(up8));
 
+// ── migration 220: the admin is told of an application ──
+const up10 = read('supabase/migrations/220_firm_application_mail.sql'), down10 = read('supabase/migrations/220_firm_application_mail_down.sql');
+ok('220 changes one thing in claim_outbox: the template it lets through', fn(up10, 'claim_outbox').replace(/\s*--[^\n]*/g, '').replace(", 'firm_application')", ')') === fn(up4, 'claim_outbox').replace(/\s*--[^\n]*/g, ''));
+ok('220 down gives back the claim_outbox of 214', fn(down10, 'claim_outbox') === fn(up4, 'claim_outbox'));
+ok('a mail that fails does not lose the application, and the address comes from platform_admins', /exception when others then/.test(fn(up10, '_firm_application_mail')) && /from public\.platform_admins/.test(fn(up10, '_firm_application_mail')));
+ok('the mail carries no phone and no email of the applicant', !/new\.(phone|email)/.test(fn(up10, '_firm_application_mail')));
+
 // ── a firm is not offered a delete ──
 const css = read('src/index.css');
 ok('trash buttons are hidden from a firm, unsaved form lines are not', /\[data-firm\] button:has\(\.lucide-trash2[^{]*:not\(\[data-unsaved-row\]\)/.test(css) && /\[data-firm\] button\[data-delete\]/.test(css) && /toggleAttribute\('data-firm', isFirm\)/.test(read('src/components/firm/FirmGuard.tsx')));

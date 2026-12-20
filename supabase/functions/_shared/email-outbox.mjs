@@ -144,6 +144,25 @@ export const TEMPLATES = {
   },
 
   /** A firm's new staff user (migration 214). The link makes their login; only this mail carries it. */
+  /** 220: to the platform admin, when a firm applies. No phone or email of the applicant: those are in the panel. */
+  firm_application(row, { appUrl }) {
+    const p = row.payload ?? {};
+    const firm = String(p.firm_name ?? ''), who = String(p.owner_name ?? ''), place = String(p.place ?? '');
+    const n = Number(p.societies) || 0, waiting = Number(p.waiting) || 0;
+    const kind = { accountant: ['Accountant', 'Accountant'], ca: ['CA', 'CA'], advocate: ['Advocate', 'Advocate'] }[p.kind] ?? ['अन्य', 'Other'];
+    return notice(row, {
+      subjectHi: `नया Firm आवेदन: ${firm}`,
+      subjectEn: 'New firm application',
+      lines: [
+        [`"${firm}" (${kind[0]}, ${place}) ने Firm खाते के लिए आवेदन किया है। आवेदक: ${who}। समितियाँ: ${n}।`,
+          `"${firm}" (${kind[1]}, ${place}) applied for a firm account. Applicant: ${who}. Societies: ${n}.`],
+        ...(waiting > 1 ? [[`मंज़ूरी के इंतज़ार में कुल ${waiting} आवेदन हैं।`, `${waiting} applications are waiting for approval.`]] : []),
+        ...(p.last === true ? [['24 घंटे में 10 ईमेल की सीमा पूरी हो गई। इसके बाद के आवेदन कुछ समय तक सिर्फ़ पन्ने पर दिखेंगे।',
+          'The limit of 10 such emails in 24 hours is reached. For a while, further applications show only on the page.']] : []),
+      ],
+      button: { href: `${base(appUrl)}/super-admin/firms`, hi: 'आवेदन देखें', en: 'See the application' },
+    });
+  },
   firm_staff_invite(row, { appUrl }) {
     const p = row.payload ?? {};
     const token = String(p.token ?? '');
