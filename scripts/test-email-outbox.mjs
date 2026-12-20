@@ -116,7 +116,7 @@ const completes = (c) => c.calls.filter((x) => x.name === 'complete_outbox').map
   const en = renderRow(ROW({ locale: 'en' }), { appUrl: '' });
   ok(en.subject === 'Verify your email — SahakarLekha' && !/[ऀ-ॿ]/.test(en.text), 'locale en → English only');
   ok(en.html.includes(`https://sahakarlekha.com/verify-email?token=${TOKEN}`), 'default app URL');
-  ok(Object.keys(TEMPLATES).sort().join() === 'compliance_due,email_verify,firm_society_invite,firm_staff_invite,fy_unlock_requested,fy_unlocked,role_changed,user_invite,weekly_digest', 'template set (slices 1–2, 4, 5)');
+  ok(Object.keys(TEMPLATES).sort().join() === 'compliance_due,email_verify,firm_application,firm_society_invite,firm_staff_invite,fy_unlock_requested,fy_unlocked,role_changed,user_invite,weekly_digest', 'template set (slices 1–2, 4, 5)');
   let threw = false; try { renderRow(ROW({ payload: {} })); } catch { threw = true; }
   ok(threw, 'missing token throws');
 }
@@ -137,6 +137,13 @@ const completes = (c) => c.calls.filter((x) => x.name === 'complete_outbox').map
   const fo = renderRow(ROW({ template_key: 'firm_staff_invite', payload: { token: TOKEN, name: 'G', firm_name: 'A & B <Co>', by: 'x', owner: true } }), { appUrl: 'https://app.example' });
   ok(fo.html.includes(`https://app.example/firm-invite?token=${TOKEN}`) && fo.subject.includes('मंज़ूर') && !/staff में जोड़ा/.test(fo.html) && !fo.html.includes('<Co>'), 'the owner of an approved firm gets their own words, escaped, with the same link');
   let noTok2 = false; try { renderRow(ROW({ template_key: 'firm_staff_invite', payload: {} })); } catch { noTok2 = true; } ok(noTok2, 'firm staff invitation without a token is an error');
+  const FA = { firm_name: 'A & B <Co>', kind: 'ca', owner_name: '<i>G', place: 'Karnal', societies: 4, waiting: 1, last: false, phone: '9876543210' };
+  const fa = renderRow(ROW({ template_key: 'firm_application', payload: FA }), { appUrl: 'https://app.example' });
+  ok(fa.subject.startsWith('नया Firm आवेदन: A & B <Co>') && fa.html.includes('https://app.example/super-admin/firms') && fa.text.includes('/super-admin/firms') && fa.html.includes('Karnal') && !/<Co>|<i>/.test(fa.html), 'firm application → the panel link, names escaped');
+  ok(!/9876543210/.test(fa.html + fa.text) && !/इंतज़ार|सीमा/.test(fa.html), 'firm application: no phone; no count or limit line when there is nothing to say');
+  const fa2 = renderRow(ROW({ template_key: 'firm_application', payload: { ...FA, waiting: 3, last: true } }), {});
+  ok(fa2.html.includes('कुल 3 आवेदन') && fa2.html.includes('10 ईमेल की सीमा'), 'firm application: how many wait, and that the daily limit is reached');
+  ok(!/[ऀ-ॿ]/.test(renderRow(ROW({ template_key: 'firm_application', locale: 'en', payload: { ...FA, kind: 'other', waiting: 2, last: true } }), {}).text), 'firm application en: no Hindi');
   const inv2 = renderRow(ROW({ template_key: 'user_invite', payload: { name: 'Sita', role: 'storeKeeper', society_name: 'S', by: 'system' } }), { appUrl: 'https://app.example' });
   ok(inv2.html.includes('https://app.example/login') && !inv2.html.includes('verify-email'), 'invite to a verified address → login link, no token');
   let bad = false; try { renderRow(ROW({ template_key: 'user_invite', payload: { token: 'zz' } })); } catch { bad = true; }
