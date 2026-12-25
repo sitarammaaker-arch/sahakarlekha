@@ -19,6 +19,7 @@ import { buildComplianceCalendar, complianceNotifications } from '@/lib/complian
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { MfaSetupDialog } from '@/components/security/MfaSetupDialog';
+import { ProfileDialog } from '@/components/security/ProfileDialog';
 import { EmailVerifyDialog } from '@/components/security/EmailVerifyDialog';
 import { helpForRoute } from '@/content/help';
 import { effectiveLoanStatus } from '@/lib/loans/interestAccrual';
@@ -40,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
   const { pathname } = useLocation();
   const ctxHelp = helpForRoute(pathname); // matching how-to for the current screen, if any
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [mfaOpen, setMfaOpen] = useState(false);
   const [emailVerifyOpen, setEmailVerifyOpen] = useState(false);
 
@@ -390,7 +392,7 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setProfileOpen(true)}>
                   <User className="h-4 w-4 mr-2" />
                   {language === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}
                 </DropdownMenuItem>
@@ -425,6 +427,7 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
       </header>
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
       <MfaSetupDialog open={mfaOpen} onOpenChange={setMfaOpen} />
       <EmailVerifyDialog open={emailVerifyOpen} onOpenChange={setEmailVerifyOpen} />
     </>

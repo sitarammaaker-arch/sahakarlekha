@@ -74,6 +74,8 @@ interface AuthContextType {
   /** RBAC gate (SL-06): whether the current user's role is granted `permission`. */
   can: (permission: Permission) => boolean;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; isEmailSent: boolean }>;
+  /** An admin changes their own display name. False = nothing was saved (the old name stays). */
+  updateMyName: (name: string) => Promise<boolean>;
   /** ECR-12 — generate a fresh TOTP secret + otpauth URI for enrolment (not yet saved). */
   enrollMfa: () => { secret: string; uri: string };
   /** ECR-12 — verify the first code against `secret`, then persist & enable 2FA. */
@@ -712,6 +714,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return rbacCan(user.role, permission);
   };
 
+  // Cloud first, then the screen: a refused save never shows a name the database does not have (RULE 1).
+  // `.select('id')` makes a refusal by RLS (0 rows changed, no error) visible.
+  const updateMyName = useCallback(async (name: string): Promise<boolean> => {
+    const clean = name.trim();
+    if (!user || !clean || user.role !== 'admin' || user.firm || user.societyId === 'PLATFORM') return false;
+    try {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase
+        .from('society_users')
+        .update({ name: clean })
+        .eq('email', user.email.trim().toLowerCase())
+        .eq('society_id', user.societyId)
+        .select('id');
+      if (error || !data || data.length === 0) return false;
+    } catch {
+      return false;
+    }
+    setUser(u => (u && u.email === user.email ? { ...u, name: clean } : u));
+    const session = getAuthSession();
+    if (session && session.email === user.email) setAuthSession({ ...session, name: clean });
+    return true;
+  }, [user]);
+
   // ECR-12 — TOTP 2FA enrolment. Enrol/confirm/disable only; login is NOT yet
   // gated on MFA (that is a later slice), so no existing user can be locked out.
   const enrollMfa = useCallback((): { secret: string; uri: string } => {
@@ -755,7 +780,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [user, isSuperAdmin]);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isSuperAdmin, isFirmLogin, login, verifyMfaCode, cancelMfa, logout, hasPermission, can, sendPasswordReset, enrollMfa, confirmMfa, disableMfa, adminResetMfa, generateRecoveryCodes, verifyRecoveryCode }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isSuperAdmin, isFirmLogin, login, verifyMfaCode, cancelMfa, logout, hasPermission, can, sendPasswordReset, updateMyName, enrollMfa, confirmMfa, disableMfa, adminResetMfa, generateRecoveryCodes, verifyRecoveryCode }}>
       {children}
     </AuthContext.Provider>
   );
