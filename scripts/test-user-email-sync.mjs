@@ -45,5 +45,13 @@ const auth = read('src/contexts/AuthContext.tsx');
 console.log('AuthContext');
 ok(!/\.eq\('email', email\)/.test(auth), 'society_users lookups match the lower-cased email');
 
+const mine = auth.slice(auth.indexOf('const updateMyName = '), auth.indexOf('const enrollMfa = '));
+const header = read('src/components/layout/Header.tsx');
+console.log('own name (profile dialog)');
+ok(/onClick=\{\(\) => setProfileOpen\(true\)\}/.test(header) && /<ProfileDialog open=\{profileOpen\}/.test(header), 'the Profile menu item opens the dialog');
+ok(!/<DropdownMenuItem>/.test(header), 'no user-menu item is left without an action');
+ok(/\.update\(\{ name: clean \}\)/.test(mine), 'only the name is written');
+ok(/\.select\('id'\)/.test(mine) && mine.indexOf('data.length === 0) return false') > 0 && mine.indexOf('data.length === 0) return false') < mine.indexOf('setUser('), 'a refused save (0 rows) leaves the old name on screen');
+
 console.log(`\nuser email sync: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
