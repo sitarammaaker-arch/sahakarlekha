@@ -20,7 +20,7 @@ const WA = ['M17.6 14.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.
 const X = ['M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.2L4.5 22H1.4l8.1-9.3L.9 2h7.2l5 6.6L18.9 2zm-1.2 18h1.9L6.4 4H4.4l13.3 16z'];
 
 /** Direct WhatsApp chat number — country code + number, no '+'. Empty string hides the button. */
-export const WHATSAPP_NUMBER = '919467918545';
+export const WHATSAPP_NUMBER = '919588518022';
 /** WhatsApp glyph paths (viewBox 0 0 24 24) for reuse in the floating contact button. */
 export const WHATSAPP_ICON_PATHS = WA;
 
