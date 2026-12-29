@@ -57,8 +57,8 @@ export const FeedbackFab: React.FC = () => {
       toast({
         title: hi ? 'भेजा नहीं जा सका' : 'Could not send',
         description: hi
-          ? 'कृपया थोड़ी देर बाद फिर कोशिश करें, या WhatsApp +91 94679 18545 पर बताएँ।'
-          : 'Please try again shortly, or tell us on WhatsApp +91 94679 18545.',
+          ? 'कृपया थोड़ी देर बाद फिर कोशिश करें, या WhatsApp +91 95885 18022 पर बताएँ।'
+          : 'Please try again shortly, or tell us on WhatsApp +91 95885 18022.',
         variant: 'destructive',
         duration: 10000,
       });

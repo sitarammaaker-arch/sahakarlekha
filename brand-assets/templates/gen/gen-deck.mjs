@@ -179,7 +179,7 @@ function footer(slide) {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 3.55, w: 3.1, h: 0.62, rectRadius: 0.31, fill: { color: ORANGE } });
   s.addText('sahakarlekha.com', { x: 0.6, y: 3.55, w: 3.1, h: 0.62, fontFace: EN, fontSize: 16, bold: true, color: WHITE, align: 'center', valign: 'middle', margin: 0 });
   s.addText([
-    { text: 'WhatsApp: +91 94679 18545      ', options: { fontFace: EN } },
+    { text: 'WhatsApp: +91 95885 18022      ', options: { fontFace: EN } },
     { text: '@sahakarlekha', options: { fontFace: EN } },
   ], { x: 0.6, y: 4.45, w: 8, h: 0.4, fontSize: 13, color: LIGHT, margin: 0 });
   tricolor(s);

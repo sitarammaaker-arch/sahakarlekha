@@ -1572,7 +1572,7 @@ function staticExtraPages(DATA) {
         `<h1>संपर्क करें — Contact Us</h1>` +
         `<p>सहायता, डेमो, या अपनी सहकारी समिति को ऑनबोर्ड करने के लिए हमसे संपर्क करें — हिन्दी या English में।</p>` +
         `<ul>` +
-          `<li><strong>WhatsApp:</strong> +91 94679 18545</li>` +
+          `<li><strong>WhatsApp:</strong> +91 95885 18022</li>` +
           `<li><strong>ईमेल / Email:</strong> support@sahakarlekha.com</li>` +
         `</ul>` +
         `<p>अपनी समिति अभी शुरू करें (<a href="/pricing">₹2,999/year + GST से</a>), या पहले <a href="/guide">गाइड</a> व <a href="/faq">सामान्य प्रश्न</a> देखें।</p>` +
@@ -1932,7 +1932,7 @@ function contactBodyEn() {
       `<h1>Contact Us</h1>` +
       `<p>Get in touch for support, a demo, or to onboard your cooperative society — in Hindi or English.</p>` +
       `<ul>` +
-        `<li><strong>WhatsApp:</strong> +91 94679 18545</li>` +
+        `<li><strong>WhatsApp:</strong> +91 95885 18022</li>` +
         `<li><strong>Email:</strong> support@sahakarlekha.com</li>` +
       `</ul>` +
       `<p>Start your society now (<a href="/pricing">from ₹2,999/year + GST</a>), or first read the <a href="/guide">guide</a> and the <a href="/faq">frequently asked questions</a>.</p>` +

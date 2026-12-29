@@ -202,7 +202,7 @@ White background, `#d1d8e0` gridlines, ₹-formatted axes, label the takeaway
   border, stacked logo top-center, orange seal motif, tricolor strip bottom
   edge, serial number + verification URL bottom-left.
 - **Letterhead:** horizontal logo top-left, tricolor strip bottom edge,
-  contact line (sahakarlekha.com · WhatsApp +91 94679 18545 · @sahakarlekha).
+  contact line (sahakarlekha.com · WhatsApp +91 95885 18022 · @sahakarlekha).
 - **Badges** ("Audit-Ready Society"): tile + text lockup, navy/white, round or
   rounded-square — collectible, not gaudy.
 

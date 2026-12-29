@@ -77,8 +77,8 @@ const ContactUs: React.FC = () => {
       toast({
         title: L('संदेश सेव नहीं हो सका', 'Message could not be saved'),
         description: L(
-          'कृपया WhatsApp +91 94679 18545 या support@sahakarlekha.com पर भेजें।',
-          'Could not send — please use WhatsApp +91 94679 18545 or email support@sahakarlekha.com.',
+          'कृपया WhatsApp +91 95885 18022 या support@sahakarlekha.com पर भेजें।',
+          'Could not send — please use WhatsApp +91 95885 18022 or email support@sahakarlekha.com.',
         ),
         variant: 'destructive',
         duration: 11000,
@@ -134,7 +134,7 @@ const ContactUs: React.FC = () => {
                   <div>
                     <h3 className="font-semibold text-foreground">{L('WhatsApp / फोन', 'WhatsApp / Phone')}</h3>
                     <p className="text-sm text-muted-foreground">{L('WhatsApp पर तुरंत संपर्क', 'Quick contact on WhatsApp')}</p>
-                    <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-medium text-primary hover:underline">+91 94679 18545</a>
+                    <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-medium text-primary hover:underline">+91 95885 18022</a>
                   </div>
                 </CardContent>
               </Card>
