@@ -142,6 +142,7 @@ applied_migration 220
 applied_migration 221
 applied_migration 222
 applied_migration 223
+applied_migration 224
 column _member_ref_backup.id bigint not null default nextval('_member_ref_backup_id_seq'::regclass)
 column _member_ref_backup.old_member_id text not null
 column _member_ref_backup.row_id text not null
@@ -3081,6 +3082,7 @@ execute email_health()
 execute email_unsubscribe_token(p_email text)
 execute enqueue_compliance_due(p_society_id text, p_day date, p_items jsonb, p_pending_count integer)
 execute enqueue_notification(p_society_id text, p_template_key text, p_recipient text, p_payload jsonb, p_idempotency_key text, p_locale text, p_scheduled_at timestamp with time zone)
+execute enqueue_plan_reminders(p_today date)
 execute enqueue_weekly_digest(p_society_id text, p_day date, p_compliance_due integer)
 execute firm_access_set(p_on boolean, p_note text)
 execute firm_admin_add_user(p_firm_code text, p_email text, p_name text, p_role text)
@@ -3389,6 +3391,7 @@ function email_health() returns jsonb security definer set search_path=public vo
 function email_unsubscribe_token(p_email text) returns text security definer set search_path=public, extensions volatility=v body_md5=04c721448d6bf6e63a35dd467a6155d8
 function enqueue_compliance_due(p_society_id text, p_day date, p_items jsonb, p_pending_count integer) returns integer security definer set search_path=public volatility=v body_md5=9452aff90e4d03703f155c8201a7f4d1
 function enqueue_notification(p_society_id text, p_template_key text, p_recipient text, p_payload jsonb, p_idempotency_key text, p_locale text, p_scheduled_at timestamp with time zone) returns uuid security definer set search_path=public volatility=v body_md5=222e0acc438783afa9940adfcc397a54
+function enqueue_plan_reminders(p_today date) returns integer security definer set search_path="" volatility=v body_md5=aff23b7afc835d5f6cb17b475b3cef52
 function enqueue_weekly_digest(p_society_id text, p_day date, p_compliance_due integer) returns integer security definer set search_path=public volatility=v body_md5=095b9f891c25da2f98bc48eddd0846e0
 function firm_access_set(p_on boolean, p_note text) returns text security invoker set search_path="" volatility=v body_md5=4191fda43f9e9a859b4a292790c6969e
 function firm_admin_add_user(p_firm_code text, p_email text, p_name text, p_role text) returns text security invoker set search_path="" volatility=v body_md5=952038f9b68b2bd7574071dc149e2620

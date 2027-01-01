@@ -10282,6 +10282,7 @@ export type Database = {
         }
         Returns: string
       }
+      enqueue_plan_reminders: { Args: { p_today?: string }; Returns: number }
       enqueue_weekly_digest: {
         Args: { p_compliance_due: number; p_day: string; p_society_id: string }
         Returns: number
