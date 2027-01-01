@@ -13,7 +13,7 @@ import { getStateAuditFormat } from '@/lib/stateAuditFormats';
 import { statutoryLimits, scheduleLimitsLine } from '@/lib/rules/statutoryLimits';
 import { trackEvent } from '@/lib/analytics';
 import { loanOutstanding } from '@/lib/memberSnapshot';
-import { installDevanagariCells } from '@/lib/pdfDevanagari';
+import { devanagariPlaceholder, hasDevanagari, installDevanagariCells } from '@/lib/pdfDevanagari';
 import { standardFileStem, scopeFor } from '@/lib/exportNaming';
 import { makeReportId } from '@/lib/reportId';
 import { getReportBranding } from '@/lib/reportBranding';
@@ -34,6 +34,8 @@ import { countTotals } from '@/lib/stockVerification';
 import type { ChequeRow } from '@/lib/chequeRegister';
 import { appealLastDate, applicationReceivedOn, isHaryana } from '@/lib/members/admission';
 import type { BlankPdfSpec } from '@/content/downloads';
+import type { QuotationView } from '@/lib/billing/quotation';
+import { quotationText } from '@/lib/billing/quotationText';
 import { invoiceView, stateLabel, type SubscriptionInvoice } from '@/lib/billing/invoiceView';
 
 // Hindi DATA (names, narrations) in any PDF table is drawn by the browser — labels stay English.
@@ -3735,6 +3737,126 @@ export function generateSubscriptionInvoicePDF(inv: SubscriptionInvoice, opts: {
   doc.setTextColor(90);
   doc.text('Invoice total includes GST as shown above. This is a computer-generated invoice.', left, ty);
   doc.setTextColor(0);
+  if (opts.save !== false) doc.save(v.fileName);
+  return doc;
+}
+
+/**
+ * Quotation for a plan, for the society's managing committee. One page, in the app's language. Every figure comes
+ * from quotationView (the server's price rule). Says plainly that it is not a tax invoice.
+ */
+export function generatePlanQuotationPDF(v: QuotationView, hi: boolean, opts: { save?: boolean } = {}): jsPDF {
+  const t = quotationText(v, hi || getPdfLang() !== 'en', fmt(v.total));   // never half-translated by the PDF language setting
+  const doc = new jsPDF();
+  const font = setupFont(doc);
+  const left = 12, right = doc.internal.pageSize.width - 12, midX = doc.internal.pageSize.width / 2;
+  const wrapped = (text: string, x: number, y: number, maxWidth: number, lineH: number): number => {
+    // Devanagari is drawn and wrapped by the browser; the line count is estimated the same way for both.
+    const n = (doc.splitTextToSize(devanagariPlaceholder(text), maxWidth) as string[]).length;
+    if (hasDevanagari(text)) doc.text(text, x, y, { maxWidth }); else doc.text(doc.splitTextToSize(text, maxWidth) as string[], x, y);
+    return y + n * lineH;
+  };
+
+  doc.setFillColor(41, 82, 163);
+  doc.rect(left, 10, right - left, 10, 'F');
+  doc.setTextColor(255);
+  doc.setFont(font, 'bold');
+  doc.setFontSize(13);
+  doc.text(t.title, midX, 16.8, { align: 'center' });
+  doc.setTextColor(0);
+
+  let y = 27;
+  doc.setFontSize(12);
+  doc.text(v.seller.name, midX, y, { align: 'center' });
+  y += 5;
+  doc.setFont(font, 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`GSTIN: ${v.seller.gstin}  |  State: ${stateLabel(v.seller.stateCode)}`, midX, y, { align: 'center' });
+  y += 4.5;
+  doc.text('SahakarLekha  |  sahakarlekha.com  |  support@sahakarlekha.com  |  WhatsApp +91 95885 18022', midX, y, { align: 'center' });
+  y += 4;
+  doc.setDrawColor(180);
+  doc.line(left, y, right, y);
+  y += 7;
+
+  // For (left) + reference (right)
+  let ry = y;
+  doc.setFontSize(9);
+  for (const [k, val] of t.refs) {
+    doc.setFont(font, 'normal');
+    doc.text(`${k}:`, midX + 12, ry);
+    doc.setFont(font, 'bold');
+    doc.text(val, right, ry, { align: 'right' });
+    ry += 5.5;
+  }
+  doc.setFont(font, 'normal');
+  doc.text(t.to, left, y);
+  y += 5.5;
+  doc.setFont(font, 'bold');
+  doc.setFontSize(10.5);
+  y = wrapped(v.buyer.name || '-', left, y, midX - left, 5);
+  doc.setFont(font, 'normal');
+  doc.setFontSize(8.5);
+  if (v.buyer.address) y = wrapped(v.buyer.address, left, y, midX - left, 4.4);
+  if (v.buyer.gstin) { doc.text(`GSTIN: ${v.buyer.gstin}`, left, y); y += 4.4; }
+
+  autoTable(doc, {
+    startY: Math.max(y, ry) + 3,
+    margin: { left, right: 12 },
+    head: [[t.description, t.amount]],
+    body: [
+      [t.item, fmt(v.base)],
+      ...v.taxes.map(([k, a]) => [k, fmt(a)]),
+    ],
+    foot: [[t.total, fmt(v.total)]],
+    styles: { fontSize: 9.5, cellPadding: 2.2, font, lineColor: [200, 200, 200], lineWidth: 0.1, textColor: 20 },
+    headStyles: { fillColor: [41, 82, 163], textColor: 255, fontStyle: 'bold' },
+    footStyles: { fillColor: [232, 238, 248], textColor: 0, fontStyle: 'bold' },
+    columnStyles: { 1: { halign: 'right', cellWidth: 42 } },
+    didParseCell: rightAlignAmountColumns(1),
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  y = (doc as any).lastAutoTable.finalY + 5.5;
+  doc.setFontSize(8.5);
+  y = wrapped(`${t.inWords}: ${_numToWordsIN(v.total)}`, left, y, right - left, 4.4) + 3;
+
+  const section = (title: string, rows: string[], size = 8.8, lineH = 4.7) => {
+    doc.setFont(font, 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(41, 82, 163);
+    doc.text(title, left, y);
+    doc.setTextColor(0);
+    doc.setFont(font, 'normal');
+    doc.setFontSize(size);
+    y += 5.5;
+    for (const r of rows) {
+      doc.setFillColor(0, 0, 0);   // per row: a text call changes the fill colour
+      doc.circle(left + 1.5, y - 1.1, 0.6, 'F');
+      y = wrapped(r, left + 4.5, y, right - left - 4.5, lineH);
+    }
+    y += 3;
+  };
+  section(t.includes, t.features);
+  if (t.inherited.length) section(t.also, t.inherited);
+  section(t.terms, t.termRows);
+
+  // Sample resolution, to be changed as the committee decides.
+  const boxTop = y - 1;
+  y += 5;
+  doc.setFont(font, 'bold');
+  doc.setFontSize(9.5);
+  doc.text(t.sampleTitle, left + 3, y);
+  doc.setFont(font, 'normal');
+  doc.setFontSize(9);
+  y += 6;
+  y = wrapped(t.sample, left + 3, y, right - left - 6, 5) + 3;
+  doc.text(t.resolutionNo, left + 3, y);
+  y += 12;
+  doc.text(t.secretary, left + 3, y);
+  doc.text(t.president, right - 3, y, { align: 'right' });
+  doc.setDrawColor(150);
+  doc.rect(left, boxTop, right - left, y + 3 - boxTop);
+
   if (opts.save !== false) doc.save(v.fileName);
   return doc;
 }

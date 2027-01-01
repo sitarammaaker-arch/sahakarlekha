@@ -288,6 +288,53 @@ export const TEMPLATES = {
   },
 
   /**
+   * Before (and just after) a trial, a legacy society's free period or a plan ends (migration 224). Names, the plan
+   * and dates only.
+   */
+  plan_reminder(row, { appUrl }) {
+    const p = row.payload ?? {};
+    const dmy = (k) => {
+      const s = String(p[k] ?? '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error(`plan_reminder: bad ${k}`);
+      return s.split('-').reverse().join('/');
+    };
+    const last = dmy('last_day'), pause = dmy('pause_day');
+    const days = Number(p.days_left);
+    if (p.days_left === null || p.days_left === '' || !Number.isInteger(days)) throw new Error('plan_reminder: bad days_left');
+    const free = p.plan === 'trial' || p.plan === 'legacy';
+    // Hindi carries the gender in the whole phrase (अवधि is feminine).
+    const what = p.plan === 'trial' ? { hi: 'मुफ़्त trial', en: 'free trial', f: false }
+      : p.plan === 'legacy' ? { hi: 'मुफ़्त अवधि', en: 'free period', f: true }
+      : { hi: 'plan', en: 'plan', f: false };
+    const soc = String(p.society_name ?? '');
+    const ended = days < 0;
+    const whenHi = days === 0 ? 'आज' : `${days} दिन बाकी`;
+    const whenEn = days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} left`;
+    const lines = [
+      ended
+        ? [`"${soc}" ${what.f ? 'की' : 'का'} ${what.hi} ${last} को ${what.f ? 'पूरी हो गई' : 'पूरा हो गया'}। ${pause} से नई एंट्री रुक जाएगी।`,
+          `The ${what.en} of "${soc}" ended on ${last}. New entries pause from ${pause}.`]
+        : [`"${soc}" ${what.f ? 'की' : 'का'} ${what.hi} ${last} तक है (${whenHi})।`,
+          `The ${what.en} of "${soc}" runs until ${last} (${whenEn}).`],
+      free
+        ? ['"प्लान और बिल" पेज पर तीनों plan की तुलना और GST सहित कुल रकम देखें। कमेटी की बैठक के लिए quotation (PDF) भी वहीं मिलेगा।',
+          'Compare the plans and see the total with GST on the "Plan & Billing" page. A quotation (PDF) for your committee is there too.']
+        : ['समय रहते renew करें। कमेटी की बैठक के लिए quotation (PDF) "प्लान और बिल" पेज पर मिलेगा।',
+          'Please renew in time. A quotation (PDF) for your committee is on the "Plan & Billing" page.'],
+      ['Plan न लेने पर भी आपका डेटा सुरक्षित रहता है, और रिपोर्ट व export चालू रहते हैं।',
+        'Without a plan your data stays safe, and reports and export keep working.'],
+    ];
+    return notice(row, {
+      subjectHi: ended ? `${soc}: ${what.hi} ${what.f ? 'पूरी हुई' : 'पूरा हुआ'}, ${pause} से नई एंट्री रुकेगी` : `${soc}: ${what.hi} ${last} तक`,
+      subjectEn: ended ? `Your ${what.en} has ended` : `Your ${what.en} ends on ${last}`,
+      lines,
+      button: { href: `${base(appUrl)}/plan-billing`, hi: 'प्लान और बिल खोलें', en: 'Open Plan & Billing' },
+      foot: ['यह सूचना समिति के एडमिन और सचिव को जाती है। Plan लेने के बाद नहीं आएगी। सवाल हो तो support@sahakarlekha.com पर लिखें।',
+        'This notice goes to the admins and secretary of the society and stops once you take a plan. Questions: support@sahakarlekha.com'],
+    });
+  },
+
+  /**
    * Monday summary for admins (migration 146, weekly-digest fn). COUNTS ONLY: the payload is checked against a
    * fixed key list, so an amount / balance field can never be rendered — the row fails instead.
    */

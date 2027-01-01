@@ -57,8 +57,8 @@ const EmailVerifyBanner: React.FC = () => {
           {pending
             ? (hi ? 'Verify लिंक भेजा जा चुका है — अपना ईमेल खोलकर बटन दबाएँ।' : 'A verification link was sent — open your email and click it.')
             : (hi
-              ? 'आपका ईमेल verify नहीं है, इसलिए compliance रिमाइंडर और सुरक्षा अलर्ट आप तक नहीं पहुँचते।'
-              : 'Your email is not verified, so compliance reminders and security alerts do not reach you.')}
+              ? 'आपका ईमेल verify नहीं है, इसलिए plan व compliance के रिमाइंडर और सुरक्षा अलर्ट आप तक नहीं पहुँचते।'
+              : 'Your email is not verified, so plan and compliance reminders and security alerts do not reach you.')}
         </span>
         <span className="ml-auto flex items-center gap-3">
           <button type="button" className="font-medium text-amber-900 underline dark:text-amber-200" onClick={() => setOpen(true)}>

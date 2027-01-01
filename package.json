@@ -428,6 +428,8 @@
     "test:subscription-expiry": "node scripts/test-subscription-expiry.mjs",
     "test:plan-features": "node scripts/test-plan-features.mjs",
     "test:plan-billing": "node scripts/test-plan-billing.mjs",
+    "test:plan-quotation": "node scripts/test-plan-quotation.mjs",
+    "test:plan-reminders": "node scripts/test-plan-reminders.mjs",
     "test:salary-integrity": "node scripts/test-salary-integrity.mjs",
     "test:invoice-email": "node scripts/test-invoice-email.mjs",
     "test:email-outbox": "node scripts/test-email-outbox.mjs",

@@ -28,6 +28,7 @@ export const TEMPLATE_EN: Record<string, string> = {
   fy_unlocked: 'FY unlocked',
   compliance_due: 'Compliance reminder',
   weekly_digest: 'Weekly report',
+  plan_reminder: 'Plan ending reminder',
 };
 
 export const TEMPLATE_HI: Record<string, string> = {
@@ -41,6 +42,7 @@ export const TEMPLATE_HI: Record<string, string> = {
   fy_unlocked: 'FY अनलॉक हुआ',
   compliance_due: 'Compliance रिमाइंडर',
   weekly_digest: 'हफ़्ते की रिपोर्ट',
+  plan_reminder: 'Plan की तारीख़ का रिमाइंडर',
 };
 
 /** status + delivery_status → one Hindi label and a badge tone. Delivery (what happened after Resend) wins. */

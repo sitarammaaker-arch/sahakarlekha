@@ -4,7 +4,7 @@
  * shown from lib/billing/planQuote, which repeats the server's rule. Nothing on this page writes society data.
  */
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, CreditCard, Info, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, CreditCard, FileText, Info, ShieldCheck } from 'lucide-react';
 import { Link } from '@/components/LocalLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
@@ -19,6 +19,8 @@ import SubscriptionInvoices from '@/components/billing/SubscriptionInvoices';
 import { PLAN_CARDS } from '@/content/planCards';
 import type { CheckoutBuyer } from '@/lib/billing/checkoutBuyer';
 import { planGaps, planQuote, planRank, planThatFits, type PaidPlan, type PlanQuote, type PlanUse } from '@/lib/billing/planQuote';
+import { quotationBuyer, quotationView } from '@/lib/billing/quotation';
+import { generatePlanQuotationPDF } from '@/lib/pdfLazy';
 import { PLAN_CATALOG, priceLabel } from '@/lib/plans';
 import { startCheckout } from '@/lib/razorpayCheckout';
 import { SELLER_GST_RATE_PCT, SELLER_NAME } from '@/lib/seller';
@@ -94,6 +96,10 @@ export default function PlanBilling() {
   const choose = (p: PaidPlan) => {
     trackEvent('plan_choose_click', { plan: p, state: status });
     setPayFor(p);
+  };
+  const quotation = (p: PaidPlan) => {
+    trackEvent('plan_quotation', { plan: p, state: status });
+    void generatePlanQuotationPDF(quotationView(p, plan, periodEnd, quotationBuyer(society)), hi);
   };
   const confirmPay = async (buyer: CheckoutBuyer) => {
     if (!payFor) return;
@@ -212,6 +218,9 @@ export default function PlanBilling() {
                     )}
                     <Button className="w-full gap-2" variant={best ? 'default' : 'outline'} onClick={() => choose(c.id)}>
                       <CreditCard className="h-4 w-4" />{label(q, name)}
+                    </Button>
+                    <Button className="w-full gap-2" variant="ghost" size="sm" onClick={() => quotation(c.id)}>
+                      <FileText className="h-4 w-4" />{hi ? 'कमेटी के लिए quotation (PDF)' : 'Quotation for your committee (PDF)'}
                     </Button>
                   </CardContent>
                 </Card>
