@@ -5,7 +5,8 @@
 import type { QuotationView } from './quotation.ts';
 
 export function quotationText(v: QuotationView, hi: boolean, total: string) {
-  const L = (h: string, e: string) => (hi ? h : e);
+  // The PDF's Latin font has no ₹: it would print a wrong sign and spread the whole line out.
+  const L = (h: string, e: string) => (hi ? h : e.replace(/₹\s*/g, 'Rs. '));
   const day = (d: Date) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
   const upgrade = v.kind === 'upgrade';
   return {
