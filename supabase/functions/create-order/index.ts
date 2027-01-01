@@ -16,7 +16,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { totalWithGstPaise, validateBuyer } from '../_shared/invoice-core.mjs';
 import { isFirmToken, FIRM_CLOSED } from '../_shared/firm.mjs';
-import { paymentsOpen, PAYMENTS_CLOSED_TEXT } from '../_shared/payments-open.mjs';
 
 // SEC-03 (migration 085): a token that still owes a 2FA code gets nothing. getUser() verifies the
 // token; its payload is read only to refuse more (unreadable → pending).
@@ -51,8 +50,6 @@ Deno.serve(async (req) => {
   try {
     const { plan, society_id, buyer } = await req.json().catch(() => ({}));
     if (!PRICE_INR[plan] || !society_id) return json({ error: 'Invalid plan or society' }, 400);
-    // Online payment has an opening date; before it no order is created, so nothing can be charged.
-    if (!paymentsOpen()) return json({ error: PAYMENTS_CLOSED_TEXT }, 403);
     // Buyer details for the tax invoice (checkout dialog). An older client sends none → the invoice
     // falls back to society_settings. Sent but invalid → refused before any order exists.
     const checkedBuyer = buyer == null ? null : validateBuyer(buyer);
