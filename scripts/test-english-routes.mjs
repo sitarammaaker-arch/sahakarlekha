@@ -19,7 +19,7 @@ ok(!R.isEnPath('/english') && !R.isEnPath('/help/en') && !R.isEnPath('/'), 'isEn
 eq(R.stripEn('/en'), '/', 'stripEn(/en)');
 eq(R.stripEn('/en/help/add-member'), '/help/add-member', 'stripEn(/en/help/…)');
 eq(R.stripEn('/help'), '/help', 'stripEn leaves Hindi paths');
-for (const p of ['/', '/pricing', '/about', '/contact', '/faq', '/privacy', '/terms', '/guide', '/guide/introduction', '/help/add-member', '/cookbook/cash-sale', '/tools/depreciation-calculator',
+for (const p of ['/', '/pricing', '/about', '/contact', '/faq', '/privacy', '/terms', '/refund-policy', '/guide', '/guide/introduction', '/help/add-member', '/cookbook/cash-sale', '/tools/depreciation-calculator',
   // batch E2 — blog, categories, author, editorial policy, glossary
   '/blog', '/blog/x', '/blog/category/accounting-basics', '/author/sitaram', '/editorial-policy', '/glossary', '/glossary/asset',
   '/software', '/software/pacs'])

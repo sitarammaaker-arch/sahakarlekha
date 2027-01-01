@@ -27,6 +27,7 @@ export const EN_SECTIONS: readonly string[] = [
   '/faq',
   '/privacy',
   '/terms',
+  '/refund-policy',
   '/guide',
   '/help',
   '/cookbook',

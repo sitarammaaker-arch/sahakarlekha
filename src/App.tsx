@@ -234,6 +234,7 @@ const VerifyEmail = lazyWithRetry(() => import("./pages/VerifyEmail"));
 const EmailUnsubscribe = lazyWithRetry(() => import("./pages/EmailUnsubscribe"));
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"));
 const TermsConditions = lazyWithRetry(() => import("./pages/TermsConditions"));
+const RefundPolicy = lazyWithRetry(() => import("./pages/RefundPolicy"));
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const OwnerLayout = lazyWithRetry(() => import("@/components/owner/OwnerLayout"));
 const OwnerBusiness = lazyWithRetry(() => import("./pages/OwnerBusiness"));
@@ -329,6 +330,7 @@ const AppRoutes = () => {
       <Route path="/about" element={<AboutUs />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsConditions />} />
+      <Route path="/refund-policy" element={<RefundPolicy />} />
       <Route path="/faq" element={<FAQ />} />
       {/*
         T-25: deliberately PUBLIC. An auditor or registrar handed a .slbak file must be

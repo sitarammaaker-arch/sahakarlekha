@@ -13,6 +13,7 @@ import { ArrowRight, Menu } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SOCIAL_CHANNELS, SocialIcon } from '@/lib/socials';
+import { SELLER_LINE } from '@/lib/seller';
 // import WhatsAppFab from '@/components/WhatsAppFab'; // temporarily hidden per user request (2026-08-20) — re-enable with the JSX below
 import { SOCIETY_TYPES } from '@/content/societyTypes';
 import { useSwitchLanguage } from '@/lib/useSwitchLanguage';
@@ -66,6 +67,7 @@ const FOOTER_LINKS_AFTER_ASK: { to: string; hi: string; en: string }[] = [
   { to: '/editorial-policy', hi: 'संपादकीय नीति', en: 'Editorial Policy' },
   { to: '/privacy', hi: 'गोपनीयता', en: 'Privacy Policy' },
   { to: '/terms', hi: 'नियम एवं शर्तें', en: 'Terms' },
+  { to: '/refund-policy', hi: 'Refund नीति', en: 'Refund Policy' },
 ];
 
 // Two-option language switch "हिंदी | English". The choice lives in LanguageContext
@@ -330,6 +332,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
               )}
             </p>
             <p className="mt-1">{L('सहकारी समिति लेखा सॉफ्टवेयर | sahkari samiti software', 'Cooperative Society Accounting Software')}</p>
+            <p className="mt-1">{L(SELLER_LINE.hi, SELLER_LINE.en)}</p>
           </div>
         </div>
       </footer>

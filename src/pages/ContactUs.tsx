@@ -12,8 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Mail, Phone, MapPin, Clock, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, Building2 } from 'lucide-react';
 import { SOCIAL_CHANNELS, SocialIcon, WHATSAPP_NUMBER } from '@/lib/socials';
+import { SELLER_NAME, SELLER_GSTIN } from '@/lib/seller';
 import { supabase } from '@/lib/supabase';
 import { trackEvent } from '@/lib/analytics';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -135,6 +136,21 @@ const ContactUs: React.FC = () => {
                     <h3 className="font-semibold text-foreground">{L('WhatsApp / फोन', 'WhatsApp / Phone')}</h3>
                     <p className="text-sm text-muted-foreground">{L('WhatsApp पर तुरंत संपर्क', 'Quick contact on WhatsApp')}</p>
                     <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-medium text-primary hover:underline">+91 95885 18022</a>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Seller — the business named on the GST invoice and the payment page */}
+              <Card>
+                <CardContent className="flex items-start gap-4 p-6">
+                  <div className="rounded-full bg-primary/10 p-3">
+                    <Building2 className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-foreground">{L('व्यवसाय', 'Business')}</h3>
+                    <p className="text-sm text-muted-foreground">{L('SahakarLekha इसी फर्म का उत्पाद है', 'SahakarLekha is a product of')}</p>
+                    <p className="mt-1 text-sm font-medium text-foreground">{SELLER_NAME}</p>
+                    <p className="text-sm text-muted-foreground">GSTIN {SELLER_GSTIN}</p>
                   </div>
                 </CardContent>
               </Card>

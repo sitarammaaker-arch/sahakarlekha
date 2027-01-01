@@ -31,6 +31,16 @@ const L = await import(pathToFileURL(out).href);
     const words = html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     ok((html.match(/<h2>\d+\. /g) || []).length >= 10 && words > 400, `${which} (${lang}): every numbered section as HTML (${words} words — was ~100)`);
   }
+  // the refund policy: both languages carry the founder's terms (2026-11-12), and the page shows the same text
+  const rHi = L.legalHtml('refund', 'hi'), rEn = L.legalHtml('refund', 'en');
+  ok((rHi.match(/<h2>/g) || []).length === (rEn.match(/<h2>/g) || []).length && rHi.includes('15 दिन के भीतर') && rEn.includes('within 15 days'), 'refund policy: 15 days, the same sections in Hindi and English');
+  ok(read('src/pages/RefundPolicy.tsx').includes("import { SECTIONS } from '@/content/legal/refundSections';"), 'the Refund page renders the shared sections');
+  // the seller: a GSTIN with a typo would be published on every page — check its own check digit
+  const gstin = (L.sellerLine('hi').match(/GSTIN (\w{15})$/) || [])[1] || '';
+  const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const sum = [...gstin.slice(0, 14)].reduce((s, c, i) => { const v = A.indexOf(c) * (i % 2 ? 2 : 1); return s + Math.floor(v / 36) + (v % 36); }, 0);
+  ok(gstin.length === 15 && A[(36 - (sum % 36)) % 36] === gstin[14] && L.sellerLine('en').endsWith(gstin), 'the seller line names one GSTIN with a valid check digit');
+  for (const f of ['src/components/PublicLayout.tsx', 'src/pages/TermsConditions.tsx', 'src/pages/RefundPolicy.tsx', 'src/pages/ContactUs.tsx']) ok(read(f).includes("from '@/lib/seller'"), `${f} takes the seller from lib/seller`);
   ok(L.legalHtml('privacy', 'hi').includes('डेटा संग्रहण') && L.legalHtml('privacy', 'en').includes('Data We Collect'), 'Hindi and English bodies are the matching sections');
 }
 
@@ -60,6 +70,7 @@ if (existsSync(dist('register')) && existsSync(dist('privacy'))) {
   }
   ok(/<meta name="robots" content="noindex, follow"/.test(page('search')) && /<meta name="robots" content="index, follow"/.test(page('register')), 'search is noindex; register is indexable');
   ok(page('privacy').includes('डेटा संग्रहण') && page('en/privacy').includes('Data We Collect') && page('terms').includes('<h2>1. '), 'the built Privacy / Terms carry the real sections');
+  ok(page('refund-policy').includes('15 दिन के भीतर') && page('en/refund-policy').includes('within 15 days') && ['contact', 'terms', 'refund-policy', 'en/contact'].every((p) => page(p).includes('APEX ACCOUNTING SOLUTIONS')), 'the built Refund policy has its text, and the static pages name the seller');
 } else {
   console.log('  (dist/ checks skipped — run `npm run build` first)');
 }

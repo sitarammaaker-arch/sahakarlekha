@@ -10,6 +10,11 @@
 import { isValidElement, type ReactNode } from 'react';
 import { SECTIONS as PRIVACY } from './privacySections';
 import { SECTIONS as TERMS } from './termsSections';
+import { SECTIONS as REFUND } from './refundSections';
+import { SELLER_LINE } from '@/lib/seller';
+
+/** The seller line for the static footer and Contact page. */
+export const sellerLine = (lang: 'hi' | 'en'): string => SELLER_LINE[lang];
 
 interface Section { num: number; title: { hi: string; en: string }; hi: ReactNode; en: ReactNode }
 
@@ -35,7 +40,7 @@ export function nodeToHtml(node: ReactNode): string {
 }
 
 /** The sections as plain HTML: an h2 per section + its body. */
-export function legalHtml(which: 'privacy' | 'terms', lang: 'hi' | 'en'): string {
-  const sections = (which === 'privacy' ? PRIVACY : TERMS) as unknown as Section[];
+export function legalHtml(which: 'privacy' | 'terms' | 'refund', lang: 'hi' | 'en'): string {
+  const sections = ({ privacy: PRIVACY, terms: TERMS, refund: REFUND }[which]) as unknown as Section[];
   return sections.map((s) => `<h2>${s.num}. ${esc(lang === 'hi' ? s.title.hi : s.title.en)}</h2>${nodeToHtml(lang === 'hi' ? s.hi : s.en)}`).join('');
 }
