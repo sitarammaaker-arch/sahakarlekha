@@ -16,7 +16,7 @@ import {
   Package, PiggyBank, FileJson, Hash, Landmark, ScrollText, BookMarked, ShieldCheck, Users2, FileCheck, Shield,
   Coins, Trash2, History, Wheat, Vote, Settings, BookOpenCheck, UserCog, DatabaseBackup, Blocks, HardHat,
   MessageSquareWarning, Car, Wrench, Building, ScanBarcode, Tags, PackageX, Undo2, GitCompareArrows, Stethoscope,
-  Download, Route, Fuel,
+  Download, Route, Fuel, CreditCard,
 } from 'lucide-react';
 import type { Capability, NavDomain, Role } from './capabilities';
 import type { PlanFeature } from '@/lib/plans';
@@ -206,6 +206,7 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
   { id: 'societySetup',               titleKey: 'societySetup',               icon: Settings,        route: '/society-setup',                domain: 'administration', requiredCapabilities: U, requiredRoles: ['admin'], order: 0 },
   { id: 'openingBalances',            titleKey: 'openingBalances',            icon: BookOpenCheck,   route: '/opening-balances',             domain: 'administration', requiredCapabilities: U, requiredRoles: ['admin'], order: 1 },
   { id: 'userManagement',             titleKey: 'userManagement',             icon: UserCog,         route: '/user-management',              domain: 'administration', requiredCapabilities: U, requiredRoles: ['admin'], order: 2 },
+  { id: 'planBilling',                titleKey: 'planBilling',                icon: CreditCard,      route: '/plan-billing',                 domain: 'administration', requiredCapabilities: U, requiredRoles: ['admin'], order: 2.2 },
   { id: 'branches',                   titleKey: 'branches',                   icon: Building2,       route: '/branches',                     domain: 'administration', requiredCapabilities: U, requiredPlanFeature: 'multiBranch', order: 2.5 },
   { id: 'godowns',                    titleKey: 'godowns',                    icon: Warehouse,       route: '/godowns',                      domain: 'administration', requiredCapabilities: ['inventory_sales'], order: 2.6 },
   { id: 'backupRestore',              titleKey: 'backupRestore',              icon: DatabaseBackup,  route: '/backup-restore',               domain: 'administration', requiredCapabilities: U, requiredRoles: ['admin'], order: 3 },

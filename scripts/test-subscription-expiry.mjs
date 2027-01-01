@@ -84,15 +84,15 @@ ok(RENEWAL_NOTICE_DAYS > 0 && RENEWAL_NOTICE_DAYS <= 30, 'a renewal reminder win
   ok(/effectiveStatus\(row\.plan, row\.status, row\.period_end\) !== 'expired'\) return false;/.test(guard), 'the voucher guard derives "expired" at call time (a long session is paused too)');
   ok(/if \(!row \|\|/.test(guard), 'no subscription row → never blocked');
   ok(!/subExpiredRef/.test(dc), 'the login-time boolean is gone');
-  ok(/डेटा सुरक्षित/.test(guard) && /User Management/.test(guard) && /variant: 'destructive'/.test(guard), 'the refusal says, in Hindi first, that data is safe and where to buy');
+  ok(/डेटा सुरक्षित/.test(guard) && /प्लान और बिल/.test(guard) && /variant: 'destructive'/.test(guard), 'the refusal says, in Hindi first, that data is safe and where to buy');
   ok((dc.match(/guardSubscriptionExpired\(\)/g) || []).length >= 3, 'addVoucher, guardVoucherPostable and voucherBirthBlocked all ask the guard');
   const banner = read('src/components/SubscriptionBanner.tsx');
-  ok(/const PLAN_PAGE = '\/user-management';/.test(banner) && !/to="\/pricing"/.test(banner), 'the banner sends the user to where a plan is bought, not the public pricing page');
+  ok(/import \{[^}]*\bPLAN_PAGE\b[^}]*\} from '@\/lib\/plans';/.test(banner) && !/to="\/pricing"/.test(banner), 'the banner sends the user to where a plan is bought, not the public pricing page');
   ok(/status === 'grace'/.test(banner) && /graceDaysLeft\(periodEnd\)/.test(banner) && /status === 'expired'/.test(banner), 'grace and expired have their own notices');
   ok(/if \(plan === 'legacy' && !periodEnd\) return null;/.test(banner), 'a legacy society with NO end date sees no banner');
-  ok(/const noticeDays = plan === 'legacy' \? LEGACY_NOTICE_DAYS : RENEWAL_NOTICE_DAYS;/.test(banner) && /status === 'active' && left != null && left <= noticeDays/.test(banner), 'a paid plan (15 days) and a legacy society (30 days) are reminded before the end');
+  ok(/const noticeDays = plan === 'legacy' \? LEGACY_NOTICE_DAYS : RENEWAL_NOTICE_DAYS;/.test(banner) && /status === 'active' && left != null && left <= noticeDays/.test(banner), 'a paid plan (15 days) and a legacy society (60 days) are reminded before the end');
   ok(/आपकी मुफ़्त अवधि समाप्त हो गई है/.test(banner) && /मुफ़्त अवधि \$\{Math\.max\(left, 0\)\} दिन में पूरी हो रही है/.test(banner), 'a legacy society is told its FREE PERIOD is ending, not a "plan"');
-  ok(LEGACY_NOTICE_DAYS === 30, 'legacy notice is 30 days');
+  ok(LEGACY_NOTICE_DAYS === 60, 'legacy notice is 60 days');
 }
 
 // ── 4. Migration 160 — legacy societies get an end date ──────────────────────

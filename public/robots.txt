@@ -5,6 +5,7 @@ Disallow: /dashboard
 Disallow: /society-setup
 Disallow: /backup-restore
 Disallow: /user-management
+Disallow: /plan-billing
 Disallow: /super-admin
 
 Sitemap: https://sahakarlekha.com/sitemap.xml

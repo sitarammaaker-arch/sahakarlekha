@@ -75,6 +75,7 @@ export const translations: Translations = {
   budgetModule: { hi: 'बजट मॉड्यूल', en: 'Budget Module' },
   tdsForm16A: { hi: 'TDS Form 16A', en: 'TDS Form 16A' },
   tdsRegister: { hi: 'TDS रजिस्टर / 26Q', en: 'TDS Register / 26Q' },
+  planBilling: { hi: 'प्लान और बिल', en: 'Plan & Billing' },
   userManagement: { hi: 'उपयोगकर्ता प्रबंधन', en: 'User Management' },
   branches: { hi: 'शाखाएँ', en: 'Branches' },
   godowns: { hi: 'गोदाम', en: 'Godowns' },

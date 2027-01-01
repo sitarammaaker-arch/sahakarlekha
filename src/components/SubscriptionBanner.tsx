@@ -17,10 +17,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { trackEvent } from '@/lib/analytics';
-import { LEGACY_NOTICE_DAYS, RENEWAL_NOTICE_DAYS, daysUntil, graceDaysLeft } from '@/lib/plans';
-
-/** Where a plan is bought (the plan card with the Razorpay buttons). */
-const PLAN_PAGE = '/user-management';
+import { LEGACY_NOTICE_DAYS, PLAN_PAGE, RENEWAL_NOTICE_DAYS, daysUntil, graceDaysLeft } from '@/lib/plans';
 
 const SubscriptionBanner: React.FC = () => {
   const { loading, plan, status, periodEnd } = useSubscription();

@@ -91,8 +91,12 @@ export function graceDaysLeft(periodEnd: string | null | undefined, nowMs: numbe
 /** A paid plan this close to its end shows a renewal reminder. */
 export const RENEWAL_NOTICE_DAYS = 15;
 
-/** A grandfathered (free) society is told this many days before its free period ends. */
-export const LEGACY_NOTICE_DAYS = 30;
+/** A grandfathered (free) society is told this many days before its free period ends — long enough for a
+ *  managing committee to approve the expense (founder 2027-01-01; was 30). */
+export const LEGACY_NOTICE_DAYS = 60;
+
+/** The in-app page where a plan is compared, bought and its invoices are kept. */
+export const PLAN_PAGE = '/plan-billing';
 
 /** ₹ display label, e.g. 1499 → "₹1,499"; null → "Custom". */
 export const priceLabel = (n: number | null): string =>

@@ -1089,7 +1089,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const label = PLAN_FEATURE_LABEL[feature];
     toastRef.current({
       title: tr(`${need} plan चाहिए / ${need} plan needed`, `${need} plan needed — upgrade to ${need}`),
-      description: tr(`${label.hi} ${need} plan में शामिल है — User Management से plan लें। आपका बाकी हिसाब पहले की तरह चलता रहेगा। / ${label.en} is part of the ${need} plan — upgrade in User Management.`, `${label.en} is part of the ${need} plan — get the ${need} plan from User Management. The rest of your accounting keeps working as before. (${label.hi})`),
+      description: tr(`${label.hi} ${need} plan में शामिल है — "प्लान और बिल" पेज से plan लें। आपका बाकी हिसाब पहले की तरह चलता रहेगा। / ${label.en} is part of the ${need} plan — upgrade in Plan & Billing.`, `${label.en} is part of the ${need} plan — get the ${need} plan from Plan & Billing. The rest of your accounting keeps working as before. (${label.hi})`),
       variant: 'destructive',
       duration: 12000,
     });
@@ -1100,7 +1100,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!row || effectiveStatus(row.plan, row.status, row.period_end) !== 'expired') return false;
     toastRef.current({
       title: tr('प्लान समाप्त / Plan expired', 'Plan expired'),
-      description: tr('आपका trial / plan समाप्त हो गया है, इसलिए नई एंट्री रुकी है। आपका डेटा सुरक्षित है — रिपोर्ट और export चालू हैं। User Management से plan लेते ही एंट्री फिर शुरू हो जाएगी। / Your trial or plan has ended, so new entries are paused. Your data is safe; buy a plan in User Management to continue.', 'Your trial / plan has ended, so new entries are paused. Your data is safe — reports and export still work. Entries will resume as soon as you buy a plan in User Management.'),
+      description: tr('आपका trial / plan समाप्त हो गया है, इसलिए नई एंट्री रुकी है। आपका डेटा सुरक्षित है — रिपोर्ट और export चालू हैं। "प्लान और बिल" पेज से plan लेते ही एंट्री फिर शुरू हो जाएगी। / Your trial or plan has ended, so new entries are paused. Your data is safe; buy a plan in Plan & Billing to continue.', 'Your trial / plan has ended, so new entries are paused. Your data is safe — reports and export still work. Entries will resume as soon as you buy a plan in Plan & Billing.'),
       variant: 'destructive',
       duration: 12000,
     });

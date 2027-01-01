@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { PLAN_PAGE } from '@/lib/plans';
 import { useData } from '@/contexts/DataContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +15,7 @@ import {
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Languages, Bell, User, Settings, HelpCircle, Menu, LogOut, Search, Landmark, ShieldAlert, XCircle, Lock, CalendarClock, ShieldCheck, Warehouse, Briefcase, Sparkles, Mail, Building2 } from 'lucide-react';
+import { Languages, Bell, User, Settings, HelpCircle, Menu, LogOut, Search, Landmark, ShieldAlert, XCircle, Lock, CalendarClock, ShieldCheck, Warehouse, Briefcase, Sparkles, Mail, Building2, CreditCard } from 'lucide-react';
 import { buildComplianceCalendar, complianceNotifications } from '@/lib/complianceCalendar';
 import { cn } from '@/lib/utils';
 import { GlobalSearch } from '@/components/GlobalSearch';
@@ -35,7 +36,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuToggle }) => {
   const { language, setLanguage, t } = useLanguage();
   const [pdfLang, setPdfLang] = usePdfLang();
-  const { user, logout, isSuperAdmin } = useAuth();
+  const { user, logout, isSuperAdmin, can } = useAuth();
   const { society, loans, auditObjections, vouchers, employees, getComplianceFiledIds, branches, activeBranchId, setActiveBranch, godowns, activeGodownId, setActiveGodown, isBranchRestricted } = useData();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -400,6 +401,11 @@ export const Header: React.FC<HeaderProps> = ({ sidebarCollapsed, onMobileMenuTo
                   <Settings className="h-4 w-4 mr-2" />
                   {t('settings')}
                 </DropdownMenuItem>
+                {/* Only who may buy (the page's own rule); a firm login never buys for a society. */}
+                {!user?.firm && can('userMgmt') && <DropdownMenuItem onClick={() => navigate(PLAN_PAGE)}>
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  {t('planBilling')}
+                </DropdownMenuItem>}
                 {/* 211: a firm login has its own 2FA; it is set up on /firm, under Security. */}
                 {!user?.firm && <DropdownMenuItem onClick={() => setMfaOpen(true)}>
                   <ShieldCheck className="h-4 w-4 mr-2" />

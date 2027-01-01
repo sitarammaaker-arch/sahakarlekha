@@ -15,7 +15,7 @@
  * Do not list a feature as Plus/Pro-only unless PLAN_FEATURES gates it, and do not list one that is
  * not built (customer API, custom-branded reports, seat add-ons).
  * A new society gets a 30-day trial (migration 057); plans are bought in the app
- * (User Management → Razorpay), upgrades are prorated, there is no self-serve downgrade.
+ * (Plan & Billing → Razorpay), upgrades are prorated, there is no self-serve downgrade.
  *
  * SERVICES (founder 2026-11-11 — promises the founder fulfils by hand, not app features):
  *   • data-migration help — ₹4,999 + GST once; INCLUDED in Pro;
@@ -33,6 +33,7 @@
 import React from 'react';
 import { Link } from '@/components/LocalLink';
 import { TRIAL_CTA } from '@/lib/cta';
+import { PLAN_CARDS, type Bi } from '@/content/planCards';
 import PublicLayout from '@/components/PublicLayout';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { PAGE_META_EN } from '@/content/pageMetaEn';
@@ -65,89 +66,6 @@ import {
 } from 'lucide-react';
 
 /* ────────────────────────── Data ────────────────────────── */
-
-/** One text in both languages. */
-interface Bi {
-  hi: string;
-  en: string;
-}
-
-type FeatureIcon = 'check' | 'info';
-interface Feature {
-  text: Bi;
-  icon?: FeatureIcon; // default 'check'
-}
-
-interface Plan {
-  id: string;
-  name: Bi;
-  tagline: Bi;
-  price: string;
-  priceNote: Bi;
-  period: Bi;
-  inheritNote?: Bi; // "Starter का सब कुछ, और—"
-  features: Feature[];
-  highlight?: boolean;
-  badge?: Bi;
-  cta: { label: Bi; to: string };
-}
-
-
-const PLANS: Plan[] = [
-  {
-    id: 'starter',
-    name: { hi: 'Starter / स्टार्टर', en: 'Starter' },
-    tagline: { hi: 'छोटी समिति, जहाँ एक व्यक्ति हिसाब रखता है', en: 'For a small society run by one person' },
-    price: '₹2,999',
-    priceNote: { hi: '+ GST · ≈ ₹250/माह · प्रति समिति', en: '+ GST · ≈ ₹250/month · per society' },
-    period: { hi: '/ साल', en: '/ year' },
-    features: [
-      { text: { hi: 'पूरा Double-Entry Accounting (दोहरी एंट्री)', en: 'Full double-entry accounting' } },
-      { text: { hi: 'Ledger · Trial Balance · Balance Sheet · लाभ-हानि · प्राप्ति-भुगतान', en: 'Ledger · Trial Balance · Balance Sheet · Profit & Loss · Receipts & Payments' } },
-      { text: { hi: 'GST + TDS सारांश · सदस्य / Share / Loan Register', en: 'GST + TDS summary · Member / Share / Loan registers' } },
-      { text: { hi: 'अपनी ज़रूरत के खाते बनाएँ (Custom Chart of Accounts)', en: 'Create the accounts you need (Custom Chart of Accounts)' } },
-      { text: { hi: 'PDF/Excel/CSV Export · साप्ताहिक Cloud Backup', en: 'PDF/Excel/CSV export · Weekly cloud backup' } },
-      { text: { hi: '1 समिति · 1 user · असीमित vouchers व सदस्य', en: '1 society · 1 user · Unlimited vouchers and members' }, icon: 'info' },
-      { text: { hi: 'वेतन (Payroll), Member Portal और शाखाएँ शामिल नहीं', en: 'Payroll, Member Portal and branches not included' }, icon: 'info' },
-    ],
-    cta: { label: TRIAL_CTA, to: '/register' },
-  },
-  {
-    id: 'plus',
-    name: { hi: 'Plus / प्लस', en: 'Plus' },
-    tagline: { hi: 'staff के साथ चलने वाली समिति', en: 'A society with staff' },
-    price: '₹6,999',
-    priceNote: { hi: '+ GST · ≈ ₹583/माह · प्रति समिति', en: '+ GST · ≈ ₹583/month · per society' },
-    period: { hi: '/ साल', en: '/ year' },
-    highlight: true,
-    badge: { hi: 'सुझाया गया', en: 'Recommended' },
-    inheritNote: { hi: 'Starter का सब कुछ, और—', en: 'Everything in Starter, plus:' },
-    features: [
-      { text: { hi: '6 users — जैसे 5 staff + 1 Auditor/CA', en: '6 users — e.g. 5 staff + 1 auditor/CA' } },
-      { text: { hi: 'हर user की अलग भूमिका (Role-Based Access)', en: 'A separate role for every user (Role-Based Access)' } },
-      { text: { hi: 'वेतन — कर्मचारी, वेतन पर्ची, PF/ESI/TDS कटौती', en: 'Payroll — employees, payslips, PF/ESI/TDS deductions' } },
-      { text: { hi: 'Member Portal — सदस्य अपना खाता खुद देखें', en: 'Member Portal — members see their own account' } },
-    ],
-    cta: { label: TRIAL_CTA, to: '/register' },
-  },
-  {
-    id: 'pro',
-    name: { hi: 'Pro / प्रो', en: 'Pro' },
-    tagline: { hi: 'बड़ी team वाली समिति के लिए', en: 'For a society with a large team' },
-    price: '₹14,999',
-    priceNote: { hi: '+ GST · ≈ ₹1,250/माह · प्रति समिति', en: '+ GST · ≈ ₹1,250/month · per society' },
-    period: { hi: '/ साल', en: '/ year' },
-    inheritNote: { hi: 'Plus का सब कुछ, और—', en: 'Everything in Plus, plus:' },
-    features: [
-      { text: { hi: 'असीमित users — हर शाखा व विभाग के staff के लिए', en: 'Unlimited users — for staff in every branch and department' } },
-      { text: { hi: 'Multi-Branch — शाखा-वार हिसाब और रिपोर्ट', en: 'Multi-Branch — branch-wise accounts and reports' } },
-      { text: { hi: 'कई समितियों की संयुक्त रिपोर्ट (Consolidation)', en: 'Combined report for several societies (Consolidation)' } },
-      { text: { hi: 'डेटा-migration सहायता शामिल — पुराना हिसाब हम डालेंगे (₹4,999 + GST की बचत)', en: 'Data-migration help included — we enter your old books (saves ₹4,999 + GST)' } },
-      { text: { hi: 'Priority WhatsApp support — आपके सवाल का जवाब सबसे पहले', en: 'Priority WhatsApp support — your questions answered first' } },
-    ],
-    cta: { label: TRIAL_CTA, to: '/register' },
-  },
-];
 
 interface ComparisonRow {
   feature: string;
@@ -206,8 +124,8 @@ const FAQS: Faq[] = [
   {
     q: { hi: 'भुगतान कैसे और कब होता है?', en: 'How and when do I pay?' },
     a: {
-      hi: 'हर plan एक समिति के लिए है और भुगतान की तारीख़ से 12 महीने चलता है — कोई monthly billing नहीं (per-month राशि सिर्फ़ दिखाने के लिए). Plan app के अंदर User Management से online (Razorpay) ख़रीदें; लिखे दाम पर GST अलग से जुड़ता है (भुगतान से पहले कुल रकम दिखती है) और GST Tax Invoice मिलती है. बीच में ऊँचे plan पर जाएँ तो सिर्फ़ बचे समय का अंतर लगता है.',
-      en: 'Each plan covers one society for 12 months from the payment date; there is no monthly billing (the per-month figure is display-only). Buy online inside the app (User Management); GST is added to the listed price (the total is shown before you pay) and you get a GST tax invoice. Upgrading mid-term costs only the difference for the remaining time.',
+      hi: 'हर plan एक समिति के लिए है और भुगतान की तारीख़ से 12 महीने चलता है — कोई monthly billing नहीं (per-month राशि सिर्फ़ दिखाने के लिए). Plan app के अंदर "प्लान और बिल" पेज से online (Razorpay) ख़रीदें; लिखे दाम पर GST अलग से जुड़ता है (भुगतान से पहले कुल रकम दिखती है) और GST Tax Invoice मिलती है. बीच में ऊँचे plan पर जाएँ तो सिर्फ़ बचे समय का अंतर लगता है.',
+      en: 'Each plan covers one society for 12 months from the payment date; there is no monthly billing (the per-month figure is display-only). Buy online inside the app (Plan & Billing); GST is added to the listed price (the total is shown before you pay) and you get a GST tax invoice. Upgrading mid-term costs only the difference for the remaining time.',
     },
   },
   {
@@ -298,7 +216,7 @@ const Pricing: React.FC = () => {
       <section className="pb-12 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch -mt-8 relative z-10">
-            {PLANS.map((plan) => (
+            {PLAN_CARDS.map((plan) => (
               <Card
                 key={plan.id}
                 className={`flex flex-col overflow-hidden ${
@@ -343,13 +261,13 @@ const Pricing: React.FC = () => {
 
                 {/* White body: CTA aligned first, then feature list */}
                 <div className="flex flex-1 flex-col p-6">
-                  <Link to={plan.cta.to} className="w-full">
+                  <Link to="/register" className="w-full">
                     <Button
                       className="w-full gap-2 h-auto min-h-11 whitespace-normal text-sm leading-tight py-2.5"
                       size="lg"
                       variant={plan.highlight ? 'default' : 'outline'}
                     >
-                      {T(plan.cta.label)} <ArrowRight className="h-4 w-4 shrink-0" />
+                      {T(TRIAL_CTA)} <ArrowRight className="h-4 w-4 shrink-0" />
                     </Button>
                   </Link>
 

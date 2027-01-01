@@ -4,12 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useData } from '@/contexts/DataContext';
 import { useSubscription } from '@/hooks/useSubscription';
-import { startCheckout } from '@/lib/razorpayCheckout';
-import SubscriptionInvoices from '@/components/billing/SubscriptionInvoices';
 import SocietyEmailLog from '@/components/email/SocietyEmailLog';
 import SocietyFirms from '@/components/firm/SocietyFirms';
-import CheckoutBuyerDialog from '@/components/billing/CheckoutBuyerDialog';
-import type { CheckoutBuyer } from '@/lib/billing/checkoutBuyer';
 import { supabase } from '@/lib/supabase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,11 +20,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import {
   Plus, Edit2, ShieldCheck, ShieldOff, Users, Lock, FileSpreadsheet, Download,
-  RefreshCw, Eye, EyeOff,
+  RefreshCw, Eye, EyeOff, CreditCard,
 } from 'lucide-react';
 import { downloadCSV, downloadExcelSingle } from '@/lib/exportUtils';
 import { fmtDateTime } from '@/lib/dateUtils';
-import { PLAN_CATALOG, priceLabel } from '@/lib/plans';
+import { PLAN_PAGE } from '@/lib/plans';
+import { Link } from '@/components/LocalLink';
 import { UserRole } from '@/types';
 import { confirmAction, noticeAction } from '@/lib/confirmAction';
 import { isLastAdminRefusal, removesLastAdmin } from '@/lib/lastAdmin';
@@ -114,7 +111,7 @@ export default function UserManagement() {
   // server guards (mig 047: is_society_user_manager + the role<>'admin' RLS/RPC checks).
   const isFullAdmin = currentUser?.role === 'admin';
   const { language } = useLanguage();
-  const { branches, society } = useData();
+  const { branches } = useData();
   const { plan, status, seatsLimit, periodEnd } = useSubscription(); // Phase 2a-2/5b: plan + seat cap
   const { toast } = useToast();
   const hi = language === 'hi';
@@ -127,9 +124,6 @@ export default function UserManagement() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState('');
-  // Checkout: the plan clicked (opens the buyer-details dialog) + whether create-order is in flight.
-  const [payFor, setPayFor] = useState<{ plan: string; action: string } | null>(null);
-  const [paying, setPaying] = useState(false);
 
   // Load users from Supabase (primary) with localStorage fallback
   const loadUsers = useCallback(async () => {
@@ -435,49 +429,6 @@ export default function UserManagement() {
   const activeUsers = users.filter(u => u.isActive).length;
   const planLabel = ({ starter: 'Starter', plus: 'Plus', pro: 'Pro', enterprise: 'Enterprise', legacy: 'Legacy', trial: 'Trial' } as Record<string, string>)[plan] ?? plan;
   const renewal = periodEnd ? new Date(periodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-  // Phase 2b-3: Razorpay checkout. Order + activation are server-side; this only opens checkout.
-  // Phase 2b — plan pricing/ranking for the checkout buttons (mirrors src/lib/plans.ts).
-  // Prices are before GST (the catalogue is the value source); create-order adds GST at checkout.
-  const PLAN_PRICE: Record<string, string> = {
-    starter: `${priceLabel(PLAN_CATALOG.starter.price)} + GST`,
-    plus: `${priceLabel(PLAN_CATALOG.plus.price)} + GST`,
-    pro: `${priceLabel(PLAN_CATALOG.pro.price)} + GST`,
-  };
-  const PLAN_RANK: Record<string, number> = { starter: 1, plus: 2, pro: 3 };
-  // The plan click opens the buyer-details dialog (tax invoice); its confirm starts the checkout.
-  const handlePay = (targetPlan: string, action: string) => setPayFor({ plan: targetPlan, action });
-  const payTitle = payFor
-    ? `${payFor.action}: ${payFor.plan[0].toUpperCase() + payFor.plan.slice(1)} (${PLAN_PRICE[payFor.plan]}/${hi ? 'वर्ष' : 'yr'})`
-    : '';
-  const payNote = payFor?.action === 'Upgrade'
-    ? (hi ? 'बचे दिनों का credit घटाकर सिर्फ़ अंतर लिया जाएगा, उस पर GST अलग से जुड़ेगा।' : 'Only the prorated difference for your remaining period is charged, plus GST.')
-    : (hi ? 'भुगतान के समय इस दाम पर GST अलग से जुड़ेगा।' : 'GST is added to this price at payment.');
-  const confirmPay = async (buyer: CheckoutBuyer) => {
-    if (!payFor) return;
-    setPaying(true);
-    const r = await startCheckout(payFor.plan, currentUser?.societyId || '', {
-      name: currentUser?.name,
-      buyer,
-      onDone: () => {
-        toast({ title: hi ? 'भुगतान मिला' : 'Payment received', description: hi ? 'आपका plan activate हो रहा है…' : 'Activating your plan…' });
-        setTimeout(() => window.location.reload(), 2500);
-      },
-    });
-    setPaying(false);
-    if (!r.ok) {
-      toast({ title: hi ? 'भुगतान त्रुटि' : 'Payment error', description: r.error, variant: 'destructive' });
-      return; // keep the dialog open with what was typed
-    }
-    setPayFor(null);
-    if (r.buyerSaved === false) {
-      toast({
-        title: hi ? 'Invoice की जानकारी सेव नहीं हुई' : 'Invoice details not saved',
-        description: hi ? 'भुगतान जारी रखें — invoice पर Society Setup की जानकारी छपेगी।' : 'Continue paying — the invoice will use your Society Setup details.',
-        duration: 10000,
-      });
-    }
-  };
-
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -522,38 +473,15 @@ export default function UserManagement() {
             <p className="text-xs text-muted-foreground">{hi ? 'नवीनीकरण' : 'Renewal'}</p>
             <p className="font-semibold">{renewal}</p>
           </div>
-          <div className="ml-auto flex flex-wrap gap-2">
-            {(['starter', 'plus', 'pro'] as const).map((p) => {
-              const cur = PLAN_RANK[plan] ?? 0; // legacy/trial → 0 (any plan is a fresh choice)
-              if (PLAN_RANK[p] < cur) return null; // no self-serve downgrade — hide lower plans
-              const label = p[0].toUpperCase() + p.slice(1);
-              const action = PLAN_RANK[p] === cur ? 'Renew' : cur === 0 ? (hi ? 'चुनें' : 'Choose') : 'Upgrade';
-              return (
-                <Button key={p} size="sm" variant={PLAN_RANK[p] === cur ? 'default' : 'outline'} onClick={() => handlePay(p, action)}>
-                  {action} {label} {PLAN_PRICE[p]}
-                </Button>
-              );
-            })}
-          </div>
+          <Button asChild size="sm" variant="outline" className="ml-auto gap-1">
+            <Link to={PLAN_PAGE}><CreditCard className="h-4 w-4" />{hi ? 'प्लान, भुगतान और इनवॉइस' : 'Plan, payment & invoices'}</Link>
+          </Button>
         </CardContent>
       </Card>
-
-      <SubscriptionInvoices societyId={currentUser?.societyId || ''} hi={hi} />
 
       <SocietyFirms hi={hi} />
 
       {currentUser?.role === 'admin' && <SocietyEmailLog hi={hi} />}
-
-      <CheckoutBuyerDialog
-        open={!!payFor}
-        onOpenChange={(o) => { if (!o && !paying) setPayFor(null); }}
-        society={society}
-        hi={hi}
-        title={payTitle}
-        note={payNote}
-        busy={paying}
-        onConfirm={confirmPay}
-      />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

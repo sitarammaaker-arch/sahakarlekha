@@ -65,11 +65,11 @@ ok(has(interDoc, 'GSTIN: 07ABCDE1234F1Z5') && has(interDoc, '07 - Delhi'), 'inte
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const lib = read('src/lib/billing/invoices.ts');
 const comp = read('src/components/billing/SubscriptionInvoices.tsx');
-const um = read('src/pages/UserManagement.tsx');
+const um = read('src/pages/PlanBilling.tsx');
 ok(/from\('invoices'\)\.select\(INVOICE_COLUMNS\)/.test(lib) && !/\.(insert|update|upsert|delete)\(/.test(lib + comp), 'list only READS invoices — no client write path');
 ok(/if \(error\) return \{ rows: \[\], error: error\.message \}/.test(lib) && /\{error \? \(/.test(comp), 'a read error is shown, not swallowed');
 ok(/import\('@\/lib\/pdf'\)/.test(comp) && /generateSubscriptionInvoicePDF\(inv\)/.test(comp), 'PDF built on demand from the row (pdf.ts lazy-loaded)');
-ok(/<SubscriptionInvoices societyId=\{currentUser\?\.societyId \|\| ''\} hi=\{hi\} \/>/.test(um), 'User Management shows the invoices card');
+ok(/<SubscriptionInvoices societyId=\{societyId\} hi=\{hi\} \/>/.test(um), 'Plan & Billing shows the invoices card');
 ok(!/lib\/supabase/.test(read('src/lib/billing/invoiceView.ts')), 'invoiceView.ts stays pure — pdf.ts must not pull in the DB client');
 const pdfSrc = read('src/lib/pdf.ts');
 const fn = pdfSrc.slice(pdfSrc.indexOf('export function generateSubscriptionInvoicePDF('), pdfSrc.indexOf('export interface VoucherPDFInput'));

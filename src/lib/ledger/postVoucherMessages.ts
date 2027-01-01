@@ -49,7 +49,7 @@ const MESSAGES: Record<string, string> = {
   withdraw_not_allowed: 'यह वाउचर अपने-आप वापस नहीं हो सका (यह आपका नहीं है, या 30 मिनट से पुराना है) — admin या सचिव से इसे रद्द कराएँ।',
   account_not_found: 'इस वाउचर का कोई खाता cloud पर नहीं है (या किसी और समिति का है) — page refresh करके खाता फिर से चुनें।',
   // 184 / SEC-09
-  subscription_expired: 'आपका trial / plan समाप्त हो गया है, इसलिए नई एंट्री रुकी है। डेटा सुरक्षित है — रिपोर्ट और export चालू हैं। User Management से plan लेते ही एंट्री फिर शुरू हो जाएगी।',
+  subscription_expired: 'आपका trial / plan समाप्त हो गया है, इसलिए नई एंट्री रुकी है। डेटा सुरक्षित है — रिपोर्ट और export चालू हैं। "प्लान और बिल" पेज से plan लेते ही एंट्री फिर शुरू हो जाएगी।',
   // 210 · advances set against bills
   advance_bad_request: 'अग्रिम समायोजन की जानकारी सही नहीं है — page refresh करके फिर करें।',
   advance_not_available: 'यह अग्रिम अब उपलब्ध नहीं है — वाउचर रद्द, reverse या स्वीकृति के लिए रुका हो सकता है। Page refresh करें।',
@@ -93,7 +93,7 @@ const MESSAGES_EN: Record<string, string> = {
   withdraw_not_allowed: 'This voucher could not be taken back automatically (it is not yours, or older than 30 minutes) — ask an admin or the secretary to cancel it.',
   account_not_found: 'An account on this voucher is not on the cloud (or belongs to another society) — refresh the page and pick the account again.',
   // 184 / SEC-09
-  subscription_expired: 'Your trial / plan has ended, so new entries are paused. Your data is safe — reports and export still work. Entries resume as soon as you buy a plan in User Management.',
+  subscription_expired: 'Your trial / plan has ended, so new entries are paused. Your data is safe — reports and export still work. Entries resume as soon as you buy a plan in Plan & Billing.',
   // 210 · advances set against bills
   advance_bad_request: 'The advance adjustment is not valid — refresh the page and try again.',
   advance_not_available: 'This advance is no longer available — its voucher may be cancelled, reversed or waiting for approval. Refresh the page.',

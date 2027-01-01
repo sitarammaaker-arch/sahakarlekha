@@ -119,7 +119,7 @@ export function MemberPortalDialog({ member, login, societyName, planAllowed, hi
         ) : !planAllowed && !active ? (
           <div className="space-y-3 text-sm">
             <p>{hi ? 'सदस्य portal Plus plan और उससे ऊपर में उपलब्ध है।' : 'The member portal is available on the Plus plan and above.'}</p>
-            <Button asChild variant="outline"><Link to="/user-management" onClick={close}>{hi ? 'Plan देखें' : 'View plans'}</Link></Button>
+            <Button asChild variant="outline"><Link to="/plan-billing" onClick={close}>{hi ? 'Plan देखें' : 'View plans'}</Link></Button>
           </div>
         ) : (
           <div className="space-y-3 text-sm">
