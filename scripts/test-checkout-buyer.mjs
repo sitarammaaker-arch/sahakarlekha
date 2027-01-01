@@ -59,8 +59,8 @@ ok(stateCodeFromName('Andaman & Nicobar Islands') === '35' && stateCodeFromName(
 
   const rc = read('src/lib/razorpayCheckout.ts');
   ok(/\.\.\.\(opts\?\.buyer \? \{ buyer: opts\.buyer \} : \{\}\)/.test(rc) && /buyerSaved: data\.buyerSaved !== false/.test(rc), 'checkout sends the buyer and passes buyerSaved back');
-  const um = read('src/pages/UserManagement.tsx');
-  ok(!/window\.confirm\(/.test(um.slice(um.indexOf('const handlePay'), um.indexOf('const confirmPay'))), 'plan click opens the dialog, not window.confirm');
+  const um = read('src/pages/PlanBilling.tsx');
+  ok(!/window\.confirm\(/.test(um.slice(um.indexOf('const choose ='), um.indexOf('const confirmPay'))), 'plan click opens the dialog, not window.confirm');
   ok(/buyer,\n\s+onDone:/.test(um) && /<CheckoutBuyerDialog/.test(um), 'dialog confirm starts checkout with the buyer');
   ok(/if \(!r\.ok\) \{[\s\S]*?return; \/\/ keep the dialog open/.test(um), 'a refused checkout keeps the dialog (and what was typed) open');
   ok(/r\.buyerSaved === false/.test(um), 'user is told when the details could not be saved');

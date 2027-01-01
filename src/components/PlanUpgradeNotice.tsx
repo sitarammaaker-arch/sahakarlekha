@@ -8,7 +8,7 @@ import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PLAN_CATALOG, PLAN_FEATURE_LABEL, minPlanFor, priceLabel, type PlanFeature } from '@/lib/plans';
+import { PLAN_PAGE, PLAN_CATALOG, PLAN_FEATURE_LABEL, minPlanFor, priceLabel, type PlanFeature } from '@/lib/plans';
 
 const PLAN_NAME = { plus: 'Plus', pro: 'Pro' } as const;
 
@@ -36,7 +36,7 @@ const PlanUpgradeNotice: React.FC<{ feature: PlanFeature }> = ({ feature }) => {
               : `This feature is not part of your current plan. It opens as soon as you take the ${name} plan (${price}/year). Everything else keeps working as before.`}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link to="/user-management">
+            <Link to={PLAN_PAGE}>
               <Button>{hi ? `${name} plan लें` : `Get ${name}`}</Button>
             </Link>
             <Link to="/pricing">

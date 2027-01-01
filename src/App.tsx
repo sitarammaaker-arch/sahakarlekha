@@ -151,6 +151,7 @@ const ClosingStockReport = lazyWithRetry(() => import("./pages/ClosingStockRepor
 const BudgetModule = lazyWithRetry(() => import("./pages/BudgetModule"));
 const TdsForm16A = lazyWithRetry(() => import("./pages/TdsForm16A"));
 const TdsRegister = lazyWithRetry(() => import("./pages/TdsRegister"));
+const PlanBilling = lazyWithRetry(() => import("./pages/PlanBilling"));
 const UserManagement = lazyWithRetry(() => import("./pages/UserManagement"));
 const Features = lazyWithRetry(() => import("./pages/Features"));
 const ProcurementLots = lazyWithRetry(() => import("./pages/ProcurementLots"));
@@ -445,6 +446,7 @@ const AppRoutes = () => {
       <Route path="/budget-module" element={<ProtectedRoute><BudgetModule /></ProtectedRoute>} />
       <Route path="/tds-form16a" element={<ProtectedRoute><TdsForm16A /></ProtectedRoute>} />
       <Route path="/tds-register" element={<ProtectedRoute><TdsRegister /></ProtectedRoute>} />
+      <Route path="/plan-billing" element={<ProtectedRoute><PlanBilling /></ProtectedRoute>} />
       <Route path="/user-management" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
       <Route path="/features" element={<ProtectedRoute><Features /></ProtectedRoute>} />
       <Route path="/procurement-lots" element={<ProtectedRoute><ProcurementLots /></ProtectedRoute>} />

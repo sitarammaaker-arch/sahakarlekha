@@ -73,6 +73,7 @@ export const HUBS: HubDef[] = [
   { id: 'settings', hi: 'सेटिंग्स', en: 'Settings', icon: Settings, sections: [
     { hi: 'समिति', en: 'Society', moduleIds: ['societySetup', 'ledgerHeads', 'openingBalances', 'branches', 'features'] },
     { hi: 'उपयोगकर्ता', en: 'Users', moduleIds: ['userManagement'] },
+    { hi: 'प्लान और बिल', en: 'Plan & Billing', moduleIds: ['planBilling'] },
     { hi: 'डेटा', en: 'Data', moduleIds: ['universalImporter', 'exportCenter', 'backupRestore', 'restoreCenter', 'multiSocietyConsolidation'] },
   ] },
 ];

@@ -74,7 +74,7 @@ ok(ALL.every((p) => portalPlanAllowed(p, 'active') === planAllows(p, 'memberPort
   ok(/planNeeded\(m\.requiredPlanFeature\)/.test(hub), 'hub cards show which plan a locked page needs');
 
   const notice = read('src/components/PlanUpgradeNotice.tsx');
-  ok(/to="\/user-management"/.test(notice) && /minPlanFor\(feature\)/.test(notice) && /PLAN_CATALOG\[need\]\.price/.test(notice), 'the notice names the plan and its price from the catalogue and links to where it is bought');
+  ok(/to=\{PLAN_PAGE\}/.test(notice) && /minPlanFor\(feature\)/.test(notice) && /PLAN_CATALOG\[need\]\.price/.test(notice), 'the notice names the plan and its price from the catalogue and links to where it is bought');
 }
 
 // ── 4. The pricing page says the same thing ──────────────────────────────────
