@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { quotationView, quotationBuyer, QUOTATION_VALID_DAYS } from '../src/lib/billing/quotation.ts';
+import { quotationText } from '../src/lib/billing/quotationText.ts';
 import { planQuote, PAID_PLANS } from '../src/lib/billing/planQuote.ts';
 
 let pass = 0, fail = 0;
@@ -54,6 +55,15 @@ for (const p of PAID_PLANS) ok(make(quotationView(p, 'trial', null, { ...hr, nam
 
 const page = readFileSync(join(ROOT, 'src/pages/PlanBilling.tsx'), 'utf8');
 ok(/generatePlanQuotationPDF \} from '@\/lib\/pdfLazy'/.test(page) && page.includes('onClick={() => quotation(c.id)}'), 'on every plan card, loaded only when asked for');
+
+// The English PDF uses a Latin (WinAnsi) font: any other sign prints as garbage.
+const WIN = /^[\n\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/;
+for (const p of PAID_PLANS) for (const cur of ['trial', 'plus', 'pro']) {
+  if (PAID_PLANS.indexOf(p) < PAID_PLANS.indexOf(cur)) continue;
+  const bad = Object.values(quotationText(quotationView(p, cur, end, hr, now), false, 'Rs. 1.00')).flat(2).filter((s) => !WIN.test(s));
+  ok(bad.length === 0, `${cur} → ${p}: every English word can be printed (${bad.join(' | ')})`);
+}
+ok(make(quotationView('pro', 'trial', null, hr, now), false).text.includes('saves Rs. 4,999 + GST'), 'Pro: the amount saved is readable');
 
 console.log(`plan-quotation: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
