@@ -15,6 +15,7 @@ import PublicLayout from '@/components/PublicLayout';
 import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { PAGE_META_EN } from '@/content/pageMetaEn';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { SELLER_LINE } from '@/lib/seller';
 import { Card, CardContent } from '@/components/ui/card';
 import { SECTIONS } from '@/content/legal/termsSections';
 import { FileText } from 'lucide-react';
@@ -93,6 +94,7 @@ const TermsConditions: React.FC = () => {
               <p className="mt-2 font-medium text-foreground">
                 {L('ईमेल:', 'Email:')} <a href="mailto:legal@sahakarlekha.com" className="text-primary hover:underline">legal@sahakarlekha.com</a>
               </p>
+              <p className="mt-4 text-sm text-muted-foreground">{L(SELLER_LINE.hi, SELLER_LINE.en)}</p>
               <p className="mt-4 text-sm text-muted-foreground">
                 <strong>{L('प्रभावी तिथि:', 'Effective Date:')}</strong> {L('1 अप्रैल 2025', '1 April 2025')}
               </p>

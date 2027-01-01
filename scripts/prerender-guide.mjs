@@ -166,7 +166,7 @@ const HUB_LINKS = [
 const FOOTER_LINKS = [
   ['/pricing', 'मूल्य'], ['/about', 'हमारे बारे में'], ['/contact', 'संपर्क'],
   ['/cooperative-software/haryana', 'हरियाणा की समितियों के लिए'], ['/author/sitaram', 'लेखक'],
-  ['/editorial-policy', 'संपादकीय नीति'], ['/privacy', 'गोपनीयता नीति'], ['/terms', 'नियम व शर्तें'],
+  ['/editorial-policy', 'संपादकीय नीति'], ['/privacy', 'गोपनीयता नीति'], ['/terms', 'नियम व शर्तें'], ['/refund-policy', 'Refund नीति'],
   ['/partner', 'पार्टनर बनें'], ['/ask', 'सवाल पूछें'],   // SEO-06: they had no inbound static link
 ];
 
@@ -228,6 +228,9 @@ const BRAND_BAR =
  * crumbs: [[href, label], ...] + current (string).
  * hero: optional full-width HTML rendered above the main column (homepage).
  */
+/** The seller line (src/lib/seller.ts) — set once the legal module has loaded; '' leaves it out. */
+const sellerLines = { hi: '', en: '' };
+
 function shell({ crumbs = [], current = '', html, hero = '', lang = 'hi' }) {
   const en = lang === 'en';
   const bc = crumbs.length || current
@@ -241,7 +244,7 @@ function shell({ crumbs = [], current = '', html, hero = '', lang = 'hi' }) {
     (en ? HUB_LINKS_EN : HUB_LINKS).map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ') +
     `</p><p>` +
     (en ? FOOTER_LINKS_EN : FOOTER_LINKS).map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ') +
-    `</p></nav>`;
+    `</p>${sellerLines[lang] ? `<p>${esc(sellerLines[lang])}</p>` : ''}</nav>`;
   return (
     `<div class="sl-pre"><style>${SHELL_CSS}</style>` + (en ? BRAND_BAR_EN : BRAND_BAR) + hero +
     `<main class="sl-main">` + bc + html + explore + `</main></div>`
@@ -261,7 +264,7 @@ const HUB_LINKS_EN = [
 const FOOTER_LINKS_EN = [
   ['/pricing', 'Pricing'], ['/about', 'About us'], ['/contact', 'Contact'],
   ['/cooperative-software/haryana', 'For societies in Haryana'], ['/author/sitaram', 'Author'],
-  ['/editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy policy'], ['/terms', 'Terms & conditions'],
+  ['/editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy policy'], ['/terms', 'Terms & conditions'], ['/refund-policy', 'Refund policy'],
   ['/partner', 'Become a partner'], ['/ask', 'Ask a question'],   // SEO-06
 ];
 const BRAND_BAR_EN =
@@ -1469,6 +1472,9 @@ function appShellPages(DATA) {
     page('/terms', 'नियम व शर्तें — SahakarLekha | Terms & Conditions',
       'SahakarLekha सहकारी लेखा प्लेटफ़ॉर्म के उपयोग की नियम व शर्तें. Terms and conditions for using the SahakarLekha cooperative accounting platform.',
       'नियम व शर्तें — Terms & Conditions', legalBody(DATA, 'terms', 'hi') + '<p><a href="/privacy">गोपनीयता नीति</a> · <a href="/contact">संपर्क करें</a></p>'),
+    page('/refund-policy', 'Refund व रद्द करने की नीति — SahakarLekha | Refund Policy',
+      'SahakarLekha सदस्यता का refund — भुगतान के 15 दिन के भीतर पूरा शुल्क वापस; रद्द करने और refund माँगने का तरीका.',
+      'Refund व रद्द करने की नीति', legalBody(DATA, 'refund', 'hi') + '<p><a href="/terms">नियम व शर्तें</a> · <a href="/contact">संपर्क करें</a></p>'),
     page('/guide/quick-start', 'SahakarLekha कैसे चलाएँ? — पूर्ण उपयोग गाइड | सहकार लेखा',
       'सहकारी समिति के क्लर्क, लेखाकार, प्रबंधक और ऑडिटर के लिए STEP-BY-STEP सरल हिंदी गाइड — बिना किसी ट्रेनिंग के सहकार लेखा सॉफ्टवेयर चलाएँ।',
       'SahakarLekha कैसे चलाएँ?', '<p><a href="/guide">पूरा लेखांकन कोर्स</a> · <a href="/help">मदद केंद्र</a></p>' + registerCta(), [['/guide', 'गाइड']]),
@@ -1754,6 +1760,7 @@ function englishTwin(hp, DATA) {
   // short app-shell pages: same shape as appShellPages' page()
   const simple = { '/privacy': ['privacy', 'Privacy Policy', legalBody(DATA, 'privacy', 'en') + '<p><a href="/terms">Terms & Conditions</a> · <a href="/contact">Contact us</a></p>', []],
     '/terms': ['terms', 'Terms & Conditions', legalBody(DATA, 'terms', 'en') + '<p><a href="/privacy">Privacy Policy</a> · <a href="/contact">Contact us</a></p>', []],
+    '/refund-policy': ['refundPolicy', 'Refund & Cancellation Policy', legalBody(DATA, 'refund', 'en') + '<p><a href="/terms">Terms & Conditions</a> · <a href="/contact">Contact us</a></p>', []],
     '/guide/quick-start': ['quickStart', 'How to use SahakarLekha?', '<p><a href="/guide">The full accounting course</a> · <a href="/help">Help Center</a></p>' + registerCtaEn(), [['/guide', 'Guide']]],
     '/guide/certificate': ['certificate', 'Completion Certificate', '<p><a href="/guide">Start the course</a> · <a href="/guide/verify">Verify a certificate</a></p>', [['/guide', 'Guide']]],
     '/guide/verify': ['verify', 'Certificate Verification', '<p><a href="/guide/certificate">Completion Certificate</a></p>', [['/guide', 'Guide']]] }[p];
@@ -2616,7 +2623,7 @@ function rank(path) {
   if (path.startsWith('/glossary/')) return { changefreq: 'monthly', priority: '0.6' };
   if (path.startsWith('/guide/quiz/')) return { changefreq: 'monthly', priority: '0.4' };
   if (path.startsWith('/guide/')) return { changefreq: 'monthly', priority: '0.7' };
-  if (path === '/privacy' || path === '/terms') return { changefreq: 'yearly', priority: '0.3' };
+  if (path === '/privacy' || path === '/terms' || path === '/refund-policy') return { changefreq: 'yearly', priority: '0.3' };
   return { changefreq: 'monthly', priority: '0.6' };
 }
 
@@ -2754,6 +2761,7 @@ try {
   }
   const template = readFileSync(TEMPLATE, 'utf-8');
   const DATA = await loadData();
+  for (const lang of ['hi', 'en']) sellerLines[lang] = DATA.legal?.sellerLine ? DATA.legal.sellerLine(lang) : '';
   if (DATA.seo && DATA.seo.fitTitle) fitTitle = DATA.seo.fitTitle;
 
   // Published (live-today) blog slugs — body builders use this so static HTML

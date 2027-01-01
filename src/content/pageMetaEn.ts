@@ -69,6 +69,10 @@ export const PAGE_META_EN = {
     title: 'Terms & Conditions — SahakarLekha',
     description: 'Terms and conditions for using the SahakarLekha cooperative accounting platform.',
   },
+  refundPolicy: {
+    title: 'Refund & Cancellation Policy — SahakarLekha',
+    description: 'SahakarLekha subscription refunds — the full fee back within 15 days of payment, how to cancel, and how to ask for a refund.',
+  },
   quickStart: {
     title: 'How to use SahakarLekha? — Complete User Guide | SahakarLekha',
     description: 'A simple STEP-BY-STEP guide for cooperative society clerks, accountants, managers and auditors — run the SahakarLekha software without any training.',
