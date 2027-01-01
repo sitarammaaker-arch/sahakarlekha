@@ -108,6 +108,7 @@ export const generateAuditSchedulesPDF = lazy('generateAuditSchedulesPDF');
 export const generateMemberApplicationPDF = lazy('generateMemberApplicationPDF');
 export const generateSaleInvoicePDF = lazy('generateSaleInvoicePDF');
 export const generateSubscriptionInvoicePDF = lazy('generateSubscriptionInvoicePDF');
+export const generatePlanQuotationPDF = lazy('generatePlanQuotationPDF');
 export const generateVoucherPDF = lazy('generateVoucherPDF');
 export const generatePurchaseRecordPDF = lazy('generatePurchaseRecordPDF');
 export const generateBlankFormatPDF = lazy('generateBlankFormatPDF');
