@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useData } from '@/contexts/DataContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { startCheckout } from '@/lib/razorpayCheckout';
+import { usePaymentsOpen, PAYMENTS_OPEN_NOTE } from '@/lib/billing/paymentsOpen';
 import SubscriptionInvoices from '@/components/billing/SubscriptionInvoices';
 import SocietyEmailLog from '@/components/email/SocietyEmailLog';
 import SocietyFirms from '@/components/firm/SocietyFirms';
@@ -130,6 +131,7 @@ export default function UserManagement() {
   // Checkout: the plan clicked (opens the buyer-details dialog) + whether create-order is in flight.
   const [payFor, setPayFor] = useState<{ plan: string; action: string } | null>(null);
   const [paying, setPaying] = useState(false);
+  const payOpen = usePaymentsOpen();   // online payment opens on a fixed date; create-order refuses before it
 
   // Load users from Supabase (primary) with localStorage fallback
   const loadUsers = useCallback(async () => {
@@ -529,12 +531,13 @@ export default function UserManagement() {
               const label = p[0].toUpperCase() + p.slice(1);
               const action = PLAN_RANK[p] === cur ? 'Renew' : cur === 0 ? (hi ? 'चुनें' : 'Choose') : 'Upgrade';
               return (
-                <Button key={p} size="sm" variant={PLAN_RANK[p] === cur ? 'default' : 'outline'} onClick={() => handlePay(p, action)}>
+                <Button key={p} size="sm" variant={PLAN_RANK[p] === cur ? 'default' : 'outline'} disabled={!payOpen} onClick={() => handlePay(p, action)}>
                   {action} {label} {PLAN_PRICE[p]}
                 </Button>
               );
             })}
           </div>
+          {!payOpen && <p className="w-full text-sm font-medium text-primary">{hi ? PAYMENTS_OPEN_NOTE.hi : PAYMENTS_OPEN_NOTE.en}</p>}
         </CardContent>
       </Card>
 

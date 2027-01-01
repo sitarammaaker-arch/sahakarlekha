@@ -29,6 +29,7 @@
     "test:sec0908-subscription-changelog": "node scripts/test-sec0908-subscription-changelog.mjs",
     "test:new0304-legs-match": "node scripts/test-new0304-legs-match.mjs",
     "test:x3x5-cancel-follow": "node scripts/test-x3x5-cancel-follow.mjs",
+    "test:payments-open": "node scripts/test-payments-open.mjs",
     "test:sec07-activate-order": "node scripts/test-sec07-activate-order.mjs",
     "test:ye0408-year-close": "node scripts/test-ye0408-year-close.mjs",
     "test:bkp05-imp01": "node scripts/test-bkp05-imp01.mjs",

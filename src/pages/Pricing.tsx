@@ -38,6 +38,7 @@ import { useDocumentMeta } from '@/lib/useDocumentMeta';
 import { PAGE_META_EN } from '@/content/pageMetaEn';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { pricingJsonLd } from '@/lib/seo';
+import { usePaymentsOpen, PAYMENTS_OPEN_NOTE } from '@/lib/billing/paymentsOpen';
 import {
   Card,
   CardContent,
@@ -255,6 +256,7 @@ const Pricing: React.FC = () => {
   const { language } = useLanguage();
   const L = (hi: string, en: string) => (language === 'hi' ? hi : en);
   const T = (b: Bi) => L(b.hi, b.en);
+  const payOpen = usePaymentsOpen();
   // A comparison cell: a tick/cross stays as is; a text cell shows its English form when there is one.
   const cellValue = (value: boolean | string, en?: string) =>
     typeof value === 'string' ? L(value, en ?? value) : value;
@@ -291,6 +293,7 @@ const Pricing: React.FC = () => {
               'Professional accounting for cooperative societies from ₹2,999/year + GST. Try it free for the first 30 days, then choose Starter, Plus or Pro by the number of users.',
             )}
           </p>
+          {!payOpen && <p className="mt-3 text-sm font-semibold text-primary">{T(PAYMENTS_OPEN_NOTE)}</p>}
         </div>
       </section>
 
